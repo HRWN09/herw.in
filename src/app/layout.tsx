@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { brand } from "@/lib/brand";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0c0d0f" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f5" },
+    { media: "(prefers-color-scheme: dark)", color: brand.dark.bg },
+    { media: "(prefers-color-scheme: light)", color: brand.light.bg },
   ],
 };
 
