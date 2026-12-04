@@ -3,6 +3,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowSquareOut,
+  Briefcase,
+  ChartBar,
+  Code,
+  EnvelopeSimple,
+  GithubLogo,
+  Graph,
+  InstagramLogo,
+  LinkedinLogo,
   Copy,
   Crosshair,
   FlagCheckered,
@@ -39,11 +47,11 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(
     () => [
       { id: "top", group: "Go to", label: "The hunter", keywords: "top home hero chase", Icon: Crosshair, run: () => go("top") },
-      { id: "work", group: "Go to", label: "Work", keywords: "projects neuropath vetdiagno", Icon: ArrowSquareOut, run: () => go("work") },
+      { id: "work", group: "Go to", label: "Work", keywords: "projects neuropath vetdiagno", Icon: Briefcase, run: () => go("work") },
       { id: "lab", group: "Go to", label: "Lab", keywords: "race algorithms game", Icon: FlagCheckered, run: () => go("lab") },
-      { id: "skills", group: "Go to", label: "Skills", keywords: "about stack graph", Icon: ArrowSquareOut, run: () => go("skills") },
-      { id: "practice", group: "Go to", label: "DSA practice", keywords: "leetcode stats", Icon: ArrowSquareOut, run: () => go("practice") },
-      { id: "contact", group: "Go to", label: "Contact", keywords: "hire email reach", Icon: ArrowSquareOut, run: () => go("contact") },
+      { id: "skills", group: "Go to", label: "Skills", keywords: "about stack graph", Icon: Graph, run: () => go("skills") },
+      { id: "practice", group: "Go to", label: "DSA practice", keywords: "leetcode stats", Icon: ChartBar, run: () => go("practice") },
+      { id: "contact", group: "Go to", label: "Contact", keywords: "hire email reach", Icon: EnvelopeSimple, run: () => go("contact") },
       {
         id: "copy-email",
         group: "Do",
@@ -76,10 +84,10 @@ export function CommandPalette() {
         Icon: soundOn ? SpeakerSlash : SpeakerHigh,
         run: toggleSound,
       },
-      { id: "github", group: "Open", label: "GitHub", Icon: ArrowSquareOut, run: () => window.open(profile.github, "_blank", "noopener") },
-      { id: "linkedin", group: "Open", label: "LinkedIn", Icon: ArrowSquareOut, run: () => window.open(profile.linkedin, "_blank", "noopener") },
-      { id: "instagram", group: "Open", label: "Instagram", Icon: ArrowSquareOut, run: () => window.open(profile.instagram, "_blank", "noopener") },
-      { id: "leetcode", group: "Open", label: "LeetCode", Icon: ArrowSquareOut, run: () => window.open(profile.leetcode, "_blank", "noopener") },
+      { id: "github", group: "Open", label: "GitHub", Icon: GithubLogo, run: () => window.open(profile.github, "_blank", "noopener") },
+      { id: "linkedin", group: "Open", label: "LinkedIn", Icon: LinkedinLogo, run: () => window.open(profile.linkedin, "_blank", "noopener") },
+      { id: "instagram", group: "Open", label: "Instagram", Icon: InstagramLogo, run: () => window.open(profile.instagram, "_blank", "noopener") },
+      { id: "leetcode", group: "Open", label: "LeetCode", Icon: Code, run: () => window.open(profile.leetcode, "_blank", "noopener") },
     ],
     [soundOn, toggleSound, toast, play],
   );

@@ -64,6 +64,35 @@ html {
   scrollbar-gutter: stable;
 }
 
+/*
+  Scrollbars. Inner scroll areas get a slim themed bar. On desktop (mouse or
+  trackpad) the page's own scrollbar is replaced by the custom ScrollPole on
+  the right; touch devices keep their native overlay bar.
+*/
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--pen) 70%, transparent);
+}
+*::-webkit-scrollbar-button {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -80,9 +109,12 @@ body {
   background: color-mix(in srgb, var(--pen) 28%, transparent);
 }
 
-:focus-visible {
-  outline: 2px solid var(--pen);
-  outline-offset: 3px;
+/* In the base layer so components can replace it with their own focus style. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--pen);
+    outline-offset: 3px;
+  }
 }
 
 /* Graph paper: a fine grid with a stronger line every 5 cells. */
