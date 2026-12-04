@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { brand } from "@/lib/brand";
 
-export const alt = "Herwin Ian Quadras: search algorithms, ML models and the apps around them";
+export const alt = "Hrwn09: search algorithms, ML models and the apps around them";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,7 +25,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 76, fontWeight: 600, letterSpacing: -2, lineHeight: 1.05 }}>
-            Herwin Ian Quadras
+            Hrwn09
           </div>
           <div style={{ fontSize: 36, color: brand.dark.muted, marginTop: 24 }}>
             Search algorithms, ML models and the apps around them

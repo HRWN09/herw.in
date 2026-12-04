@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://herw.in"),
-  title: "Herwin Ian Quadras",
+  title: "Hrwn09",
   description:
     "Developer from India building AI projects end to end: search algorithms, ML models and the apps around them.",
   openGraph: {
-    title: "Herwin Ian Quadras",
+    title: "Hrwn09",
     description: "Search algorithms, ML models and the apps around them.",
     url: "https://herw.in",
     siteName: "herw.in",

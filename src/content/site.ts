@@ -5,8 +5,8 @@ import neuropathShot from "@/assets/projects/neuropath.png";
 import vetdiagnoShot from "@/assets/projects/vetdiagno.png";
 
 export const profile = {
-  name: "Herwin Ian Quadras",
-  shortName: "Herwin",
+  name: "Hrwn09",
+  shortName: "Hrwn09",
   domain: "herw.in",
   location: "India",
   github: "https://github.com/HRWN09",
