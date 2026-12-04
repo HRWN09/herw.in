@@ -1,66 +1,67 @@
 @import "tailwindcss";
 
 /*
-  Design tokens. One accent (emerald), neutral zinc-like greys.
-  Dark is the primary look; light follows the visitor's system setting.
-  Corner radius system: surfaces 16px (rounded-2xl), controls fully round.
+  "Seek" design tokens. The world is graph paper and pen ink.
+  pen    = the algorithm: searches, paths, visited cells
+  signal = the hunter and the primary action
+  Light is cool graph paper; dark is a night blueprint. Surfaces 14px radius,
+  controls fully round.
 */
 :root {
-  --bg: #f3f4f5;
-  --surface: #fbfbfb;
-  --surface-2: #e9ebed;
-  --line: rgb(16 19 23 / 0.1);
-  --fg: #121417;
-  --muted: #565b63;
-  --accent: #0a7a50;
-  --accent-fg: #f3fbf7;
-
-  /* A* canvas */
-  --cell-empty: #e6e8ea;
-  --cell-wall: #b9bec4;
-  --cell-visited: rgb(10 122 80 / 0.16);
-  --cell-path: #0a7a50;
-  --cell-node: #121417;
+  --paper: #edf1f5;
+  --sheet: #f7f9fb;
+  --grid: #c8d5e4;
+  --grid-soft: #dde6ef;
+  --ink: #0e1a2b;
+  --ink-soft: #4a5a70;
+  --pen: #2f62f0;
+  --pen-ink: #1f4fd6; /* pen used as text on paper, 5.6:1 */
+  --signal: #d43812; /* white text on it: 4.8:1 */
+  --signal-ink: #c2350f; /* signal used as text on paper, 4.9:1 */
+  --on-signal: #ffffff;
+  --wall: #0e1a2b;
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0c0d0f;
-    --surface: #141619;
-    --surface-2: #1c1f23;
-    --line: rgb(255 255 255 / 0.08);
-    --fg: #ebecee;
-    --muted: #9b9fa6;
-    --accent: #3dd598;
-    --accent-fg: #04130c;
-
-    --cell-empty: #181a1e;
-    --cell-wall: #2c3036;
-    --cell-visited: rgb(61 213 152 / 0.17);
-    --cell-path: #3dd598;
-    --cell-node: #ebecee;
+    --paper: #0b1626;
+    --sheet: #101e32;
+    --grid: #1d2f49;
+    --grid-soft: #15253b;
+    --ink: #e6edf6;
+    --ink-soft: #9fb2cb;
+    --pen: #6f9bff;
+    --pen-ink: #8fb1ff;
+    --signal: #ff6a45;
+    --signal-ink: #ff8a6b;
+    --on-signal: #160803;
+    --wall: #d9e4f2;
 
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--line);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-fg: var(--accent-fg);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-grid: var(--grid);
+  --color-grid-soft: var(--grid-soft);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-pen: var(--pen);
+  --color-pen-ink: var(--pen-ink);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-on-signal: var(--on-signal);
+  --font-sans: var(--font-bricolage);
 }
 
 html {
   scroll-behavior: smooth;
+  /* Opening the command bar hides overflow; keep the gutter so nothing shifts. */
+  scrollbar-gutter: stable;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,43 +71,45 @@ html {
 }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "tnum" 1;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--pen) 28%, transparent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--pen);
   outline-offset: 3px;
 }
 
-/*
-  Motion. All of it is CSS and all of it is off for prefers-reduced-motion.
-  .rise: hero entry on load (orders the read: headline, text, buttons, demo).
-  .reveal: sections fade up as they scroll in. Uses scroll-driven animations
-  where supported; elsewhere content simply shows, with no JavaScript needed.
-*/
-@keyframes rise {
+/* Graph paper: a fine grid with a stronger line every 5 cells. */
+.graph-paper {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-soft) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+}
+
+@keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px) scale(0.98);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise {
-    animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: var(--delay, 0ms);
-  }
-
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
+  .toast-in {
+    animation: toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }

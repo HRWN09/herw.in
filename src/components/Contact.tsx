@@ -1,52 +1,61 @@
-import { ArrowUpRight, Code, EnvelopeSimple, GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, Code, GithubLogo, InstagramLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 import { profile } from "@/content/site";
+import { CopyEmail } from "./experience/CopyEmail";
 
 export function Contact() {
-  const links = [
-    profile.email && {
-      href: `mailto:${profile.email}`,
-      label: profile.email,
-      Icon: EnvelopeSimple,
-    },
-    profile.linkedin && { href: profile.linkedin, label: "LinkedIn", Icon: LinkedinLogo },
-    { href: profile.github, label: `GitHub, ${profile.githubHandle}`, Icon: GithubLogo },
-    { href: profile.leetcode, label: `LeetCode, ${profile.leetcodeHandle}`, Icon: Code },
-  ].filter(Boolean) as { href: string; label: string; Icon: typeof GithubLogo }[];
+  const socials = [
+    { href: profile.linkedin, label: "LinkedIn", detail: "Work and experience", Icon: LinkedinLogo },
+    { href: profile.instagram, label: "Instagram", detail: "The less serious side", Icon: InstagramLogo },
+    { href: profile.github, label: "GitHub", detail: profile.githubHandle, Icon: GithubLogo },
+    { href: profile.leetcode, label: "LeetCode", detail: profile.leetcodeHandle, Icon: Code },
+  ];
 
   return (
-    <section
-      id="contact"
-      aria-labelledby="contact-title"
-      className="scroll-mt-16 border-t border-line py-20 sm:py-28"
-    >
-      <div className="reveal mx-auto max-w-6xl px-4 sm:px-6">
-        <h2
-          id="contact-title"
-          className="max-w-[16ch] text-4xl font-medium leading-[1.05] tracking-tight sm:text-6xl"
-        >
-          Let&apos;s build something
+    <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-16 border-t border-grid py-20 sm:py-28">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 id="contact-title" className="text-5xl font-bold tracking-[-0.04em] sm:text-7xl">
+          Your move
         </h2>
-        <p className="mt-6 max-w-[50ch] text-lg leading-relaxed text-muted">
-          Looking for a hackathon teammate or want to talk about a project? Here&apos;s where to
-          find me.
+        <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
+          Looking for a hackathon teammate, want to talk about a project, or have a problem worth searching? Here&apos;s
+          how to reach me.
         </p>
-        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:max-w-3xl">
-          {links.map(({ href, label, Icon }) => (
-            <li key={href}>
+
+        <div className="mt-10 rounded-[14px] border border-grid bg-sheet p-6 sm:p-8">
+          <p className="text-ink-soft">Email</p>
+          <p className="mt-1 text-2xl font-bold tracking-[-0.02em] break-all sm:text-4xl">{profile.email}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <CopyEmail />
+            <a
+              href={`mailto:${profile.email}`}
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-ink/25 px-6 font-semibold transition-colors hover:border-ink/50"
+            >
+              Write an email
+            </a>
+          </div>
+        </div>
+
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {socials.map(({ href, label, detail, Icon }) => (
+            <li key={label}>
               <a
                 href={href}
-                className="group flex min-h-16 items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 transition-colors hover:border-muted/40"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex h-full min-h-24 flex-col justify-between rounded-[14px] border border-grid bg-sheet p-5 transition-colors hover:border-pen"
               >
-                <span className="flex items-center gap-3 font-medium">
-                  <Icon size={18} aria-hidden="true" className="text-muted" />
-                  {label}
+                <span className="flex items-center justify-between">
+                  <Icon size={24} aria-hidden="true" />
+                  <ArrowUpRight
+                    size={18}
+                    aria-hidden="true"
+                    className="text-ink-soft transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-pen-ink"
+                  />
                 </span>
-                <ArrowUpRight
-                  size={18}
-                 
-                  aria-hidden="true"
-                  className="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fg"
-                />
+                <span className="mt-4">
+                  <span className="block font-bold">{label}</span>
+                  <span className="block text-sm text-ink-soft">{detail}</span>
+                </span>
               </a>
             </li>
           ))}

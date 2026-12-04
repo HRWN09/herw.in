@@ -1,8 +1,19 @@
-// Grid search used by the hero demo. Same idea as NeuroPath, on a 2D grid:
-// A* uses a heuristic (Manhattan distance) to expand far fewer cells than
-// Dijkstra while still finding a shortest path.
+// Grid search used across the site: the hero hunter, the algorithm race and
+// the "draw your own path" board. Same idea as NeuroPath, on a 2D grid.
+//
+//  astar     f = g + h   optimal, expands few cells
+//  dijkstra  f = g       optimal, expands many cells
+//  greedy    f = h       fast, not always optimal
+//  dfs       stack       finds a path, usually a long winding one
 
-export type Algo = "astar" | "dijkstra";
+export type Algo = "astar" | "dijkstra" | "greedy" | "dfs";
+
+export const ALGOS: { id: Algo; label: string; blurb: string }[] = [
+  { id: "astar", label: "A*", blurb: "Distance so far plus a guess of what's left" },
+  { id: "greedy", label: "Greedy", blurb: "Only the guess of what's left" },
+  { id: "dijkstra", label: "Dijkstra", blurb: "Only the distance so far" },
+  { id: "dfs", label: "Depth-first", blurb: "Goes deep, no sense of direction" },
+];
 
 export type Grid = {
   cols: number;
@@ -15,12 +26,12 @@ export type Grid = {
 export type SearchResult = {
   /** Cells in the order they were expanded. */
   order: number[];
-  /** Shortest path from start to goal (inclusive), empty if unreachable. */
+  /** Path from start to goal (inclusive), empty if unreachable. */
   path: number[];
 };
 
 /** Small seeded PRNG so a maze can be regenerated from its seed. */
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -31,7 +42,7 @@ function mulberry32(seed: number) {
   };
 }
 
-export function makeGrid(cols: number, rows: number, seed: number, density = 0.3): Grid {
+export function makeGrid(cols: number, rows: number, seed: number, density = 0.28): Grid {
   const mid = Math.floor(rows / 2);
   const start = mid * cols + 1;
   const goal = mid * cols + (cols - 2);
@@ -40,7 +51,6 @@ export function makeGrid(cols: number, rows: number, seed: number, density = 0.3
     const rand = mulberry32(seed + attempt * 7919);
     const walls = new Uint8Array(cols * rows);
     for (let i = 0; i < walls.length; i++) walls[i] = rand() < density ? 1 : 0;
-    // Keep a little room around start and goal.
     for (const c of [start, goal]) {
       const cx = c % cols;
       const cy = Math.floor(c / cols);
@@ -53,27 +63,26 @@ export function makeGrid(cols: number, rows: number, seed: number, density = 0.3
       }
     }
     const grid = { cols, rows, walls, start, goal };
-    if (search(grid, "dijkstra").path.length > 0) return grid;
+    if (search(grid, "astar").path.length > 0) return grid;
   }
   return { cols, rows, walls: new Uint8Array(cols * rows), start, goal };
 }
 
-/** Binary min-heap keyed by (f, h, insertion order). */
+/** Binary min-heap keyed by (priority, tie-break, insertion order). */
 class Heap {
   private items: [number, number, number, number][] = [];
   private counter = 0;
   get size() {
     return this.items.length;
   }
-  push(f: number, h: number, node: number) {
-    this.items.push([f, h, this.counter++, node]);
+  push(p: number, tie: number, node: number) {
+    this.items.push([p, tie, this.counter++, node]);
     let i = this.items.length - 1;
     while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (this.less(i, p)) {
-        [this.items[i], this.items[p]] = [this.items[p], this.items[i]];
-        i = p;
-      } else break;
+      const parent = (i - 1) >> 1;
+      if (!this.less(i, parent)) break;
+      [this.items[i], this.items[parent]] = [this.items[parent], this.items[i]];
+      i = parent;
     }
   }
   pop(): number {
@@ -102,45 +111,67 @@ class Heap {
   }
 }
 
+export function neighbors(i: number, cols: number, rows: number): number[] {
+  const x = i % cols;
+  const y = Math.floor(i / cols);
+  const out: number[] = [];
+  if (x < cols - 1) out.push(i + 1);
+  if (y < rows - 1) out.push(i + cols);
+  if (x > 0) out.push(i - 1);
+  if (y > 0) out.push(i - cols);
+  return out;
+}
+
 export function search(grid: Grid, algo: Algo): SearchResult {
   const { cols, rows, walls, start, goal } = grid;
   const n = cols * rows;
-  const g = new Float64Array(n).fill(Infinity);
   const came = new Int32Array(n).fill(-1);
   const closed = new Uint8Array(n);
+  const order: number[] = [];
   const gx = goal % cols;
   const gy = Math.floor(goal / cols);
-  const h = (i: number) =>
-    algo === "astar" ? Math.abs((i % cols) - gx) + Math.abs(Math.floor(i / cols) - gy) : 0;
+  const h = (i: number) => Math.abs((i % cols) - gx) + Math.abs(Math.floor(i / cols) - gy);
 
-  const heap = new Heap();
-  const order: number[] = [];
-  g[start] = 0;
-  heap.push(h(start), h(start), start);
-
-  while (heap.size > 0) {
-    const cur = heap.pop();
-    if (closed[cur]) continue;
-    closed[cur] = 1;
-    order.push(cur);
-    if (cur === goal) break;
-
-    const x = cur % cols;
-    const y = Math.floor(cur / cols);
-    const next = [
-      x > 0 ? cur - 1 : -1,
-      x < cols - 1 ? cur + 1 : -1,
-      y > 0 ? cur - cols : -1,
-      y < rows - 1 ? cur + cols : -1,
-    ];
-    for (const nb of next) {
-      if (nb < 0 || walls[nb] || closed[nb]) continue;
-      const tentative = g[cur] + 1;
-      if (tentative < g[nb]) {
-        g[nb] = tentative;
+  if (algo === "dfs") {
+    const stack = [start];
+    const seen = new Uint8Array(n);
+    seen[start] = 1;
+    while (stack.length) {
+      const cur = stack.pop()!;
+      order.push(cur);
+      closed[cur] = 1;
+      if (cur === goal) break;
+      // Push in reverse so the first neighbour (right) is explored first.
+      const next = neighbors(cur, cols, rows);
+      for (let k = next.length - 1; k >= 0; k--) {
+        const nb = next[k];
+        if (walls[nb] || seen[nb]) continue;
+        seen[nb] = 1;
         came[nb] = cur;
-        const hn = h(nb);
-        heap.push(tentative + hn, hn, nb);
+        stack.push(nb);
+      }
+    }
+  } else {
+    const g = new Float64Array(n).fill(Infinity);
+    const heap = new Heap();
+    g[start] = 0;
+    heap.push(0, h(start), start);
+    while (heap.size > 0) {
+      const cur = heap.pop();
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      order.push(cur);
+      if (cur === goal) break;
+      for (const nb of neighbors(cur, cols, rows)) {
+        if (walls[nb] || closed[nb]) continue;
+        const tentative = g[cur] + 1;
+        if (algo === "greedy" ? came[nb] === -1 && nb !== start : tentative < g[nb]) {
+          g[nb] = Math.min(g[nb], tentative);
+          came[nb] = cur;
+          const hn = h(nb);
+          const priority = algo === "astar" ? tentative + hn : algo === "greedy" ? hn : tentative;
+          heap.push(priority, hn, nb);
+        }
       }
     }
   }

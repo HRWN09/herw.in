@@ -6,10 +6,7 @@ function Stack({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Built with">
       {items.map((s) => (
-        <li
-          key={s}
-          className="rounded-md border border-line px-2.5 py-1 font-mono text-xs text-muted"
-        >
+        <li key={s} className="rounded-full border border-grid bg-sheet px-3 py-1 text-sm text-ink-soft">
           {s}
         </li>
       ))}
@@ -24,46 +21,40 @@ function Links({ links }: { links: ProjectLink[] }) {
         <a
           key={l.href}
           href={l.href}
-          className="group inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-fg underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-pen-ink underline-offset-4 hover:underline"
         >
           {l.label}
-          <ArrowUpRight
-            size={18}
-           
-            aria-hidden="true"
-            className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          />
+          <ArrowUpRight size={18} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </a>
       ))}
     </div>
   );
 }
 
-function ResultBars() {
+/** The real NeuroPath result, plotted like a bar chart on graph paper. */
+function ResultPlot() {
   const { title, note, bars } = neuropath.result;
   const max = Math.max(...bars.map((b) => b.value));
   return (
-    <div>
-      <h4 className="text-sm font-medium">{title}</h4>
-      <ul className="mt-5 space-y-4">
+    <figure className="graph-paper rounded-[14px] border border-grid p-6">
+      <figcaption className="font-bold">{title}</figcaption>
+      <ul className="mt-6 space-y-5">
         {bars.map((b) => (
           <li key={b.label}>
-            <div className="flex items-baseline justify-between gap-4 text-sm">
-              <span className={b.highlight ? "text-fg" : "text-muted"}>{b.label}</span>
-              <span className={`font-mono ${b.highlight ? "text-accent" : "text-muted"}`}>
-                {b.value}
-              </span>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className={b.highlight ? "font-semibold" : "text-ink-soft"}>{b.label}</span>
+              <span className={`text-lg font-bold ${b.highlight ? "text-pen-ink" : ""}`}>{b.value}</span>
             </div>
             <div
               aria-hidden="true"
-              className={`mt-2 h-2 rounded-full ${b.highlight ? "bg-accent" : "bg-muted/35"}`}
+              className={`mt-2 h-3 rounded-full ${b.highlight ? "bg-pen" : "bg-ink/25"}`}
               style={{ width: `${(b.value / max) * 100}%` }}
             />
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-muted">{note}</p>
-    </div>
+      <p className="mt-5 text-ink-soft">{note}</p>
+    </figure>
   );
 }
 
@@ -71,13 +62,12 @@ export function Projects() {
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-16 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="work-title" className="reveal text-3xl font-medium tracking-tight sm:text-4xl">
-          Projects
+        <h2 id="work-title" className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+          Things I&apos;ve built
         </h2>
 
-        {/* NeuroPath: the flagship gets the full width */}
         <article aria-labelledby="neuropath-title" className="mt-12">
-          <div className="reveal overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="overflow-hidden rounded-[14px] border border-grid bg-sheet">
             <Image
               src={neuropath.image}
               alt={neuropath.imageAlt}
@@ -86,17 +76,15 @@ export function Projects() {
               className="h-auto w-full"
             />
           </div>
-          <div className="mt-10 grid gap-12 lg:grid-cols-12">
-            <div className="reveal lg:col-span-7">
-              <h3 id="neuropath-title" className="text-2xl font-medium tracking-tight">
+          <div className="mt-10 grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <h3 id="neuropath-title" className="text-3xl font-bold tracking-[-0.02em]">
                 {neuropath.name}
               </h3>
-              <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-muted">
-                {neuropath.tagline}
-              </p>
+              <p className="mt-3 max-w-[58ch] text-lg leading-relaxed text-ink-soft">{neuropath.tagline}</p>
               <ul className="mt-7 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 {neuropath.points.map((p) => (
-                  <li key={p} className="border-l-2 border-muted/40 pl-4 text-[15px] leading-relaxed">
+                  <li key={p} className="border-l-2 border-pen pl-4 leading-relaxed">
                     {p}
                   </li>
                 ))}
@@ -106,36 +94,32 @@ export function Projects() {
                 <Links links={neuropath.links} />
               </div>
             </div>
-            <div className="reveal rounded-2xl border border-line bg-surface p-6 lg:col-span-5 lg:self-start">
-              <ResultBars />
+            <div className="lg:col-span-5 lg:self-start">
+              <ResultPlot />
             </div>
           </div>
         </article>
 
-        {/* VetDiagno: text beside the screenshot */}
-        <article
-          aria-labelledby="vetdiagno-title"
-          className="mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14"
-        >
-          <div className="reveal lg:col-span-5">
-            <h3 id="vetdiagno-title" className="text-2xl font-medium tracking-tight">
+        <article aria-labelledby="vetdiagno-title" className="mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-5">
+            <h3 id="vetdiagno-title" className="text-3xl font-bold tracking-[-0.02em]">
               {vetdiagno.name}
             </h3>
-            <p className="mt-3 text-lg leading-relaxed text-muted">{vetdiagno.tagline}</p>
+            <p className="mt-3 text-lg leading-relaxed text-ink-soft">{vetdiagno.tagline}</p>
             <dl className="mt-8 grid grid-cols-3 gap-4">
               {vetdiagno.facts.map((f) => (
                 <div key={f.label}>
                   <dt className="sr-only">{f.label}</dt>
                   <dd>
-                    <span className="block font-mono text-3xl font-medium">{f.value}</span>
-                    <span className="mt-1 block text-sm leading-snug text-muted">{f.label}</span>
+                    <span className="block text-4xl font-bold">{f.value}</span>
+                    <span className="mt-1 block text-sm leading-snug text-ink-soft">{f.label}</span>
                   </dd>
                 </div>
               ))}
             </dl>
             <ul className="mt-8 space-y-3">
               {vetdiagno.points.map((p) => (
-                <li key={p} className="border-l-2 border-muted/40 pl-4 text-[15px] leading-relaxed">
+                <li key={p} className="border-l-2 border-pen pl-4 leading-relaxed">
                   {p}
                 </li>
               ))}
@@ -145,7 +129,7 @@ export function Projects() {
               <Links links={vetdiagno.links} />
             </div>
           </div>
-          <div className="reveal overflow-hidden rounded-2xl border border-line bg-surface lg:col-span-7">
+          <div className="overflow-hidden rounded-[14px] border border-grid bg-sheet lg:col-span-7">
             <Image
               src={vetdiagno.image}
               alt={vetdiagno.imageAlt}

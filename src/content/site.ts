@@ -13,10 +13,31 @@ export const profile = {
   githubHandle: "HRWN09",
   leetcode: "https://leetcode.com/u/Hrwn09/",
   leetcodeHandle: "Hrwn09",
-  // Add these when you want them on the site; the contact section picks them up.
-  email: "" as string,
-  linkedin: "" as string,
+  email: "HRWN.09@gmail.com",
+  instagram: "https://www.instagram.com/herwin.__09/",
+  linkedin: "https://www.linkedin.com/in/herwin-ian-quadras-7a248a371/",
 };
+
+// The skill graph: projects are hubs, skills attach to the projects that used them.
+export const skillGraph = {
+  projects: [
+    { id: "NeuroPath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
+    { id: "VetDiagno", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
+    { id: "herw.in", skills: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Vercel"] },
+    { id: "DSA practice", skills: ["Python", "C++", "Java"] },
+  ],
+};
+
+export const achievements = [
+  { id: "caught", title: "Found", hint: "Let the hunter catch you" },
+  { id: "escape", title: "Escape artist", hint: "Stay ahead of the hunter for 10 seconds" },
+  { id: "race", title: "Race fan", hint: "Run the algorithm race" },
+  { id: "optimal", title: "Human A*", hint: "Draw a path as short as the optimal one" },
+  { id: "palette", title: "Power user", hint: "Open the command bar" },
+  { id: "secret", title: "Magic word", hint: "Type the handle anywhere on the page" },
+] as const;
+
+export type AchievementId = (typeof achievements)[number]["id"];
 
 export type ProjectLink = { label: string; href: string };
 
