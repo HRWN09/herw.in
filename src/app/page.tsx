@@ -6,6 +6,7 @@ import { Skills } from "@/components/sections/Skills";
 import { Practice } from "@/components/Practice";
 import { Contact } from "@/components/Contact";
 import { PathRail } from "@/components/sections/PathRail";
+import { ScrollPole } from "@/components/sections/ScrollPole";
 import { profile } from "@/content/site";
 
 export default function Home() {
@@ -19,6 +20,7 @@ export default function Home() {
       </a>
       <Nav />
       <PathRail />
+      <ScrollPole />
       <main id="main">
         <NightHero />
         <Projects />

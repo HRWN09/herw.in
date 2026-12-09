@@ -83,7 +83,7 @@ export function SkillGraph() {
       const v = (n: string) => s.getPropertyValue(n).trim();
       return { ink: v("--ink"), soft: v("--ink-soft"), pen: v("--pen"), grid: v("--grid"), sheet: v("--sheet"), signal: v("--signal") };
     };
-    let c = colors();
+    const c = colors();
     const family = getComputedStyle(document.body).fontFamily;
 
     function resize() {
@@ -282,18 +282,11 @@ export function SkillGraph() {
     });
     ro.observe(wrap);
 
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    const onScheme = () => {
-      c = colors();
-      draw();
-    };
-    scheme.addEventListener("change", onScheme);
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      scheme.removeEventListener("change", onScheme);
-      canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);

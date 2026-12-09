@@ -177,16 +177,7 @@ export function AlgoRace() {
       drawYou();
     });
     if (sectionRef.current) ro.observe(sectionRef.current);
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    const onScheme = () => {
-      drawAllStill(standings !== null);
-      drawYou();
-    };
-    scheme.addEventListener("change", onScheme);
-    return () => {
-      ro.disconnect();
-      scheme.removeEventListener("change", onScheme);
-    };
+    return () => ro.disconnect();
   }, [drawAllStill, drawYou, standings]);
 
   const finishStandings = useCallback(() => {
@@ -308,7 +299,7 @@ export function AlgoRace() {
   const label = (id: Algo) => ALGOS.find((a) => a.id === id)!.label;
 
   return (
-    <section id="lab" ref={sectionRef} aria-labelledby="lab-title" className="scroll-mt-16 border-y border-grid bg-sheet py-20 sm:py-28">
+    <section id="lab" ref={sectionRef} aria-labelledby="lab-title" className="scroll-mt-20 border-y border-grid bg-sheet py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 id="lab-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
           Race the algorithms
@@ -323,7 +314,7 @@ export function AlgoRace() {
             type="button"
             onClick={startRace}
             disabled={racing}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-signal px-6 font-semibold text-on-signal transition-transform active:scale-[0.97] disabled:opacity-60"
+            className="glass-signal inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
           >
             <FlagCheckered size={18} aria-hidden="true" />
             {racing ? "Racing" : standings ? "Race again" : "Start the race"}
@@ -331,7 +322,7 @@ export function AlgoRace() {
           <button
             type="button"
             onClick={() => setSeed((s) => s + 1)}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-ink/25 px-6 font-semibold transition-colors hover:border-ink/50"
+            className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
           >
             <ArrowsClockwise size={18} aria-hidden="true" />
             New maze

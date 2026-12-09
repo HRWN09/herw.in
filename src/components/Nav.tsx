@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command, SpeakerHigh, SpeakerSlash, Trophy } from "@phosphor-icons/react";
 import { achievements } from "@/content/site";
+import { Logo } from "./Logo";
 import { useExperience, useSeekEvent } from "@/components/experience/Experience";
 
 export function Nav() {
@@ -47,21 +48,20 @@ export function Nav() {
   return (
     <header
       inert={inHero}
-      className={`fixed inset-x-0 top-0 z-40 border-b border-grid bg-paper/85 backdrop-blur-md motion-safe:transition-transform motion-safe:duration-300 ${
-        inHero ? "-translate-y-full" : "translate-y-0"
+      className={`pointer-events-none fixed inset-x-0 top-0 z-40 motion-safe:transition-[transform,opacity] motion-safe:duration-300 ${
+        inHero ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
       }`}
     >
-      <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <a href="#top" className="flex items-center gap-2.5 py-2 text-lg font-bold tracking-[-0.02em]">
-          <span aria-hidden="true" className="size-3 rounded-full bg-signal" />
-          hrwn09
+      <nav aria-label="Main" className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <a href="#top" aria-label="Hrwn09, back to the top" className="glass pointer-events-auto inline-flex min-h-11 items-center rounded-full py-1 pr-4 pl-1.5 max-[440px]:pr-1.5">
+          <Logo />
         </a>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-grid bg-sheet px-3.5 text-sm font-semibold transition-colors hover:border-ink/40"
+            className="glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold"
           >
             <Command size={16} aria-hidden="true" />
             <span className="max-sm:hidden">Command bar</span>
@@ -76,7 +76,7 @@ export function Nav() {
               aria-expanded={open}
               aria-controls="secrets-panel"
               onClick={() => setOpen((o) => !o)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-grid bg-sheet px-3.5 text-sm font-semibold transition-colors hover:border-ink/40"
+              className="glass inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold"
             >
               <Trophy size={16} aria-hidden="true" className={unlocked.length ? "text-signal-ink" : ""} />
               <span className="sr-only">Secrets found:</span>
@@ -86,7 +86,7 @@ export function Nav() {
               <div
                 id="secrets-panel"
                 ref={panelRef}
-                className="toast-in absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-[14px] border border-grid bg-sheet p-4 shadow-[0_24px_60px_-24px_rgb(14_26_43/0.45)]"
+                className="glass-panel toast-in absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-[18px] p-4"
               >
                 <p className="font-bold">Secrets found</p>
                 <p className="text-sm text-ink-soft">They&apos;re hidden around the page. Progress is saved in this browser.</p>
@@ -118,7 +118,7 @@ export function Nav() {
             aria-pressed={soundOn}
             aria-label="Sound"
             title={soundOn ? "Sound on" : "Sound off"}
-            className="grid size-10 place-items-center rounded-full border border-grid bg-sheet transition-colors hover:border-ink/40"
+            className="glass grid size-10 place-items-center rounded-full"
           >
             {soundOn ? <SpeakerHigh size={18} aria-hidden="true" /> : <SpeakerSlash size={18} aria-hidden="true" />}
           </button>

@@ -60,7 +60,7 @@ function ResultPlot() {
 
 export function Projects() {
   return (
-    <section id="work" aria-labelledby="work-title" className="scroll-mt-16 py-20 sm:py-28">
+    <section id="work" aria-labelledby="work-title" className="scroll-mt-20 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 id="work-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
           Things I&apos;ve built

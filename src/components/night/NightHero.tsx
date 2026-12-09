@@ -10,6 +10,7 @@ import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
 import { achievements, profile } from "@/content/site";
 import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
+import { LogoMark } from "@/components/Logo";
 import { lensGlsl } from "./lens.glsl";
 import { waterGlsl } from "./water.glsl";
 
@@ -432,7 +433,7 @@ export function NightHero() {
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const dist = span / 2 / Math.tan(vFov / 2) / aspect;
       const center = letterBox.getCenter(new THREE.Vector3());
-      const pitch = THREE.MathUtils.degToRad(portrait ? 58 : 52);
+      const pitch = THREE.MathUtils.degToRad(portrait ? 64 : 52);
       // Push the letters into the upper part of the frame; the copy sits below.
       const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6));
       camera.position.set(look.x, Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
@@ -770,6 +771,11 @@ export function NightHero() {
       {/* Top: navigation capsule and command bar capsule (both drawn as liquid glass). */}
       <nav aria-label="Main" className="absolute top-[max(28px,3vh)] left-[var(--edge)] z-10">
         <div ref={(el) => void (controlRefs.current[0] = el)} className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}>
+          {/* Phones: just the logo (the sections are one tap away in Menu). Desktop: mark, then links. */}
+          <a href="#top" aria-label="Hrwn09, top" className="flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 sm:pr-1">
+            <LogoMark className="size-8 shrink-0" tone="night" />
+            <span className="font-display text-sm font-light tracking-[0.08em] uppercase sm:hidden">Hrwn09</span>
+          </a>
           {[
             { href: "#top", label: "Hunter", active: true },
             { href: "#work", label: "Work" },
@@ -782,7 +788,7 @@ export function NightHero() {
               aria-current={l.active ? "location" : undefined}
               className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors max-sm:px-3 max-sm:text-sm ${
                 l.active ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
-              } ${l.href === "#lab" ? "max-sm:hidden" : ""}`}
+              } max-sm:hidden`}
             >
               {l.label}
             </a>

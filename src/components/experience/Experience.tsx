@@ -133,6 +133,19 @@ export function Experience({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Glass sheen: one delegated listener moves the specular spot on whichever glass control is under the pointer.
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.(".glass, .glass-signal") as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
+      el.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
   // Global keys: "/" or Ctrl/Cmd+K opens the command bar; typing the handle unlocks a secret.
   useEffect(() => {
     let typed = "";

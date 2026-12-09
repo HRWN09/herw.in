@@ -4,43 +4,23 @@
   "Seek" design tokens. The world is graph paper and pen ink.
   pen    = the algorithm: searches, paths, visited cells
   signal = the hunter and the primary action
-  Light is cool graph paper; dark is a night blueprint. Surfaces 14px radius,
-  controls fully round.
+  Dark only: a night blueprint that continues the hero's rainy night.
 */
 :root {
-  --paper: #e4e7eb;
-  --sheet: #f0f2f4;
-  --grid: #c5ccd5;
-  --grid-soft: #d6dbe1;
-  --ink: #12161b;
-  --ink-soft: #4b535e;
-  --pen: #3d64b8;
-  --pen-ink: #2c4f99;
-  --signal: #d43812; /* white text on it: 4.8:1 */
-  --signal-ink: #c2350f; /* signal used as text on paper, 4.9:1 */
-  --on-signal: #ffffff;
-  --wall: #12161b;
+  --paper: #0e1115;
+  --sheet: #15191e;
+  --grid: #2a3038;
+  --grid-soft: #1c2026;
+  --ink: #e8ebef;
+  --ink-soft: #9aa3ae;
+  --pen: #8fb1ff;
+  --pen-ink: #a9c2f2;
+  --signal: #ff6a45;
+  --signal-ink: #ff8a6b;
+  --on-signal: #160803;
+  --wall: #dfe5ec;
 
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0e1115;
-    --sheet: #15191e;
-    --grid: #2a3038;
-    --grid-soft: #1c2026;
-    --ink: #e8ebef;
-    --ink-soft: #9aa3ae;
-    --pen: #8fb1ff;
-    --pen-ink: #a9c2f2;
-    --signal: #ff6a45;
-    --signal-ink: #ff8a6b;
-    --on-signal: #160803;
-    --wall: #dfe5ec;
-
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -248,4 +228,134 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .guides *, .guides i::after { animation: none; }
+}
+
+/*
+  Liquid glass for buttons outside the hero (the hero's capsules are drawn by
+  WebGL; this is the CSS version of the same material). A frosted fill, a bright
+  top lip, a cool lower edge, a sheen that follows the pointer (--gx/--gy set
+  by GlassPointer) and a press that sinks the face.
+*/
+:root {
+  --glass-top: rgb(255 255 255 / 0.13);
+  --glass-bottom: rgb(255 255 255 / 0.03);
+  --glass-edge: rgb(255 255 255 / 0.18);
+  --glass-hi: rgb(255 255 255 / 0.3);
+  --glass-lo: rgb(0 0 0 / 0.45);
+  --glass-ring: rgb(0 0 0 / 0.35);
+  --glass-drop: rgb(0 0 0 / 0.6);
+  --glass-sheen: 0.2;
+}
+@layer components {
+  .glass,
+  .glass-signal {
+    --gx: 30%;
+    --gy: 0%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+    background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      inset 0 -1px 0 var(--glass-lo),
+      0 0 0 1px var(--glass-ring),
+      0 12px 26px -16px var(--glass-drop);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
+    transition:
+      transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      filter 0.25s;
+  }
+  .glass-signal {
+    color: var(--on-signal);
+    border-color: color-mix(in srgb, var(--signal) 55%, white);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--signal) 80%, white), var(--signal) 55%, color-mix(in srgb, var(--signal) 88%, black));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -2px 4px rgb(0 0 0 / 0.18),
+      0 0 0 1px color-mix(in srgb, var(--signal) 40%, transparent),
+      0 14px 28px -14px color-mix(in srgb, var(--signal) 70%, black);
+  }
+  /* Pointer sheen: a soft specular spot that tracks the cursor across the face. */
+  .glass::before,
+  .glass-signal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(130px 70px at var(--gx) var(--gy), rgb(255 255 255 / var(--glass-sheen)), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .glass-signal::before {
+    background: radial-gradient(130px 70px at var(--gx) var(--gy), rgb(255 255 255 / 0.4), transparent 70%);
+  }
+  /* The lower return band: a faint bright strip just inside the bottom rim. */
+  .glass::after,
+  .glass-signal::after {
+    content: "";
+    position: absolute;
+    inset: auto 14% 1px;
+    height: 1px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    opacity: 0.6;
+  }
+  @media (hover: hover) {
+    .glass:hover::before,
+    .glass-signal:hover::before {
+      opacity: 1;
+    }
+    .glass:hover {
+      filter: brightness(1.03);
+    }
+  }
+  .glass:active,
+  .glass-signal:active {
+    transform: scale(0.97);
+  }
+  .glass:active {
+    box-shadow:
+      inset 0 2px 6px var(--glass-lo),
+      inset 0 1px 0 var(--glass-hi),
+      0 0 0 1px var(--glass-ring),
+      0 6px 14px -12px var(--glass-drop);
+  }
+  .glass:disabled,
+  .glass-signal:disabled {
+    opacity: 0.6;
+    transform: none;
+  }
+  /* Larger glass surfaces (popovers, the command bar). */
+  .glass-panel {
+    border: 1px solid var(--glass-edge);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sheet) 78%, transparent), color-mix(in srgb, var(--sheet) 62%, transparent));
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      0 0 0 1px var(--glass-ring),
+      0 30px 70px -24px var(--glass-drop);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-panel {
+    background: var(--sheet);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Desktop (mouse or trackpad): the custom ScrollPole replaces the page scrollbar. */
+.scroll-pole { display: none; }
+@media (pointer: fine) and (min-width: 768px) {
+  .scroll-pole { display: block; }
+  html { scrollbar-width: none; scrollbar-gutter: auto; }
+  html::-webkit-scrollbar { display: none; }
 }

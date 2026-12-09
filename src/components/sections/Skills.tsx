@@ -2,7 +2,7 @@ import { SkillGraph } from "./SkillGraph";
 
 export function Skills() {
   return (
-    <section id="skills" aria-labelledby="skills-title" className="scroll-mt-16 py-20 sm:py-28">
+    <section id="skills" aria-labelledby="skills-title" className="scroll-mt-20 py-20 sm:py-28">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <h2 id="skills-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">

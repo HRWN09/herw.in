@@ -11,7 +11,7 @@ export function Contact() {
   ];
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-16 border-t border-grid py-20 sm:py-28">
+    <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-20 border-t border-grid py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 id="contact-title" className="font-display text-4xl leading-[1.05] font-extralight tracking-[0.01em] uppercase sm:text-7xl">
           Your move
@@ -28,7 +28,7 @@ export function Contact() {
             <CopyEmail />
             <a
               href={`mailto:${profile.email}`}
-              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-ink/25 px-6 font-semibold transition-colors hover:border-ink/50"
+              className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
             >
               Write an email
             </a>

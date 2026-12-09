@@ -26,7 +26,7 @@ export function CopyEmail() {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex min-h-12 min-w-40 items-center justify-center gap-2 rounded-full bg-signal px-6 font-semibold text-on-signal transition-transform active:scale-[0.97]"
+      className="glass-signal inline-flex min-h-12 min-w-40 items-center justify-center gap-2 rounded-full px-6 font-semibold"
     >
       {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
       {copied ? "Copied" : "Copy email"}
