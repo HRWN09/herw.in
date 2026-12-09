@@ -359,3 +359,13 @@ body {
   html { scrollbar-width: none; scrollbar-gutter: auto; }
   html::-webkit-scrollbar { display: none; }
 }
+
+/* Guides in the skills section: the lower-right join gives way to the scan panel,
+   and on narrow screens the inner pair collapses (there is no span left to join). */
+.guides .join { transition: opacity 0.3s; }
+.guides.projecting .join.right.lower { opacity: 0; }
+@media (max-width: 639px) {
+  .guides-section i:nth-child(1),
+  .guides-section i:nth-child(2),
+  .guides-section .join { display: none; }
+}

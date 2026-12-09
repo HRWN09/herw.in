@@ -21,10 +21,10 @@ export const profile = {
 // The skill graph: projects are hubs, skills attach to the projects that used them.
 export const skillGraph = {
   projects: [
-    { id: "NeuroPath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
-    { id: "VetDiagno", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
-    { id: "herw.in", skills: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Vercel"] },
-    { id: "DSA practice", skills: ["Python", "C++", "Java"] },
+    { id: "NeuroPath", line: "Learned A* for attack paths", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
+    { id: "VetDiagno", line: "Disease prediction for animals", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
+    { id: "herw.in", line: "This site, rain and all", skills: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Vercel"] },
+    { id: "DSA practice", line: "LeetCode in three languages", skills: ["Python", "C++", "Java"] },
   ],
 };
 
