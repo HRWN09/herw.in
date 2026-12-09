@@ -23,6 +23,7 @@ export function ScrollPole() {
   const dotRef = useRef<HTMLDivElement>(null);
   const [ticks, setTicks] = useState<{ id: string; label: string; at: number }[]>([]);
   const [hover, setHover] = useState<string | null>(null);
+  const [current, setCurrent] = useState("top");
 
   useEffect(() => {
     const rail = railRef.current;
@@ -32,6 +33,8 @@ export function ScrollPole() {
     let raf = 0;
     let thumbH = 40;
     let dragging: { startY: number; startScroll: number } | null = null;
+    let stops: { id: string; top: number }[] = [];
+    let currentId = "top";
 
     const metrics = () => {
       const doc = document.documentElement;
@@ -46,6 +49,14 @@ export function ScrollPole() {
       const t = Math.min(1, Math.max(0, window.scrollY / max));
       const y = t * (trackH - thumbH);
       thumb.style.transform = `translateY(${y}px)`;
+      // The section whose top has passed the upper third of the screen is the current one.
+      const probe = window.scrollY + window.innerHeight / 3;
+      let id = stops[0]?.id ?? "top";
+      for (const s of stops) if (s.top <= probe) id = s.id;
+      if (id !== currentId) {
+        currentId = id;
+        setCurrent(id);
+      }
       dot.style.transform = `translateY(${y + thumbH / 2 - 5}px)`;
     };
     const schedule = () => {
@@ -56,13 +67,11 @@ export function ScrollPole() {
       const { max, trackH, doc } = metrics();
       thumbH = Math.max(36, Math.round(trackH * (window.innerHeight / doc.scrollHeight)));
       thumb.style.height = `${thumbH}px`;
-      setTicks(
-        STOPS.map((s) => {
-          const el = document.getElementById(s.id);
-          const top = el ? el.getBoundingClientRect().top + window.scrollY : 0;
-          return { ...s, at: Math.min(1, top / max) };
-        }),
-      );
+      stops = STOPS.map((s) => {
+        const el = document.getElementById(s.id);
+        return { id: s.id, top: el ? el.getBoundingClientRect().top + window.scrollY : 0 };
+      });
+      setTicks(STOPS.map((s, i) => ({ ...s, at: Math.min(1, stops[i].top / max) })));
       paint();
     };
 
@@ -128,7 +137,9 @@ export function ScrollPole() {
             onClick={() => document.getElementById(t.id)?.scrollIntoView({ behavior: "smooth" })}
             onMouseEnter={() => setHover(t.id)}
             onMouseLeave={() => setHover(null)}
-            className="absolute left-1/2 size-[7px] -translate-x-1/2 -translate-y-1/2 border border-white bg-transparent transition-transform hover:scale-150"
+            className={`absolute left-1/2 size-[7px] -translate-x-1/2 -translate-y-1/2 border border-white transition-[transform,background-color] hover:scale-150 ${
+              t.id === current ? "scale-125 bg-white" : "bg-transparent"
+            }`}
             style={{ top: `${t.at * 100}%` }}
           />
         ))}

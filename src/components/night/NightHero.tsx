@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, CloudRain, Command, Snowflake, SunHorizon, CaretUp } from "@phosphor-icons/react";
+import { ArrowUpRight, CloudRain, Command, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
 import { search, neighbors } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
 import { achievements, profile } from "@/content/site";
@@ -15,10 +15,10 @@ import { lensGlsl } from "./lens.glsl";
 import { waterGlsl } from "./water.glsl";
 
 type Weather = "rain" | "snow" | "clear";
-const WEATHER: { id: Weather; label: string }[] = [
-  { id: "rain", label: "Rain" },
-  { id: "snow", label: "Snow" },
-  { id: "clear", label: "Clear" },
+const WEATHER: { id: Weather; label: string; Icon: Icon }[] = [
+  { id: "snow", label: "Snow", Icon: Snowflake },
+  { id: "rain", label: "Rain", Icon: CloudRain },
+  { id: "clear", label: "Clear", Icon: MoonStars },
 ];
 
 const CELL = 0.5; // world units per grid cell
@@ -95,11 +95,14 @@ export function NightHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlRefs = useRef<(HTMLElement | null)[]>([null, null, null, null]);
+  const copyRef = useRef<HTMLDivElement>(null);
   const caughtRef = useRef<HTMLSpanElement>(null);
   const escapeRef = useRef<HTMLSpanElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const weatherRef = useRef<Weather>("rain");
   const flashRef = useRef(-1e9);
+  const redrawRef = useRef<() => void>(() => {});
+  const weatherBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const [weather, setWeather] = useState<Weather>("rain");
   const [gl, setGl] = useState(true);
   const { unlock, play, unlocked, setPaletteOpen } = useExperience();
@@ -161,12 +164,19 @@ export function NightHero() {
     // Grid of the world: same A* grid as the 2D version, in world space.
     let cols = 72;
     let rows = 44;
+    // Cell coordinates of the world origin (the centre of the letter core), and the
+    // extra cells added on each side so the grid reaches every edge of the view.
+    let cx0 = 36;
+    let cz0 = 22;
+    let coreCols = 72;
+    let coreRows = 44;
+    let ext = { l: 0, r: 0, t: 0, b: 0 };
     let letters = new Uint8Array(0);
     let blocked = new Uint8Array(0);
     let visitedAt = new Float64Array(0);
 
     const floorMat = new THREE.MeshStandardMaterial({ color: "#0f141b", roughness: 0.55, metalness: 0.1, envMapIntensity: 0.06 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), floorMat);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
@@ -215,22 +225,26 @@ export function NightHero() {
     scene.add(pathLine);
 
     const toWorld = (i: number) =>
-      new THREE.Vector3(((i % cols) - cols / 2 + 0.5) * CELL, 0, (Math.floor(i / cols) - rows / 2 + 0.5) * CELL);
+      new THREE.Vector3(((i % cols) - cx0 + 0.5) * CELL, 0, (Math.floor(i / cols) - cz0 + 0.5) * CELL);
     const idx = (x: number, z: number) => z * cols + x;
 
     // ---------------------------------------------------------- layout of the world
     let letterBox = new THREE.Box3();
     function buildWorld(portrait: boolean) {
-      cols = portrait ? 34 : 72;
-      rows = portrait ? 54 : 44;
+      coreCols = portrait ? 34 : 72;
+      coreRows = portrait ? 54 : 44;
+      cols = coreCols + ext.l + ext.r;
+      rows = coreRows + ext.t + ext.b;
+      cx0 = ext.l + coreCols / 2;
+      cz0 = ext.t + coreRows / 2;
       letters = new Uint8Array(cols * rows);
       blocked = new Uint8Array(cols * rows);
       visitedAt = new Float64Array(cols * rows);
       const lines = portrait ? ["HRW", "N09"] : ["HRWN09"];
       const top = portrait ? 10 : 9;
       lines.forEach((line, li) => {
-        const ox = Math.floor((cols - textWidth(line)) / 2);
-        for (const [gx, gy] of textCells(line, ox, top + li * (GLYPH_H + 2))) letters[idx(gx, gy)] = blocked[idx(gx, gy)] = 1;
+        const ox = ext.l + Math.floor((coreCols - textWidth(line)) / 2);
+        for (const [gx, gy] of textCells(line, ox, ext.t + top + li * (GLYPH_H + 2))) letters[idx(gx, gy)] = blocked[idx(gx, gy)] = 1;
       });
 
       if (blocks) {
@@ -278,16 +292,18 @@ export function NightHero() {
         gridLines.geometry.dispose();
       }
       const pts: number[] = [];
-      const w = cols * CELL;
-      const d = rows * CELL;
-      for (let x = 0; x <= cols; x++) pts.push(x * CELL - w / 2, 0.006, -d / 2, x * CELL - w / 2, 0.006, d / 2);
-      for (let z = 0; z <= rows; z++) pts.push(-w / 2, 0.006, z * CELL - d / 2, w / 2, 0.006, z * CELL - d / 2);
+      const x0 = -cx0 * CELL;
+      const z0 = -cz0 * CELL;
+      const x1 = x0 + cols * CELL;
+      const z1 = z0 + rows * CELL;
+      for (let x = 0; x <= cols; x++) pts.push(x0 + x * CELL, 0.006, z0, x0 + x * CELL, 0.006, z1);
+      for (let z = 0; z <= rows; z++) pts.push(x0, 0.006, z0 + z * CELL, x1, 0.006, z0 + z * CELL);
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
       gridLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 }));
       scene.add(gridLines);
 
-      const start = nearestFree(idx(Math.round(cols * 0.72), Math.round(rows * 0.62)));
+      const start = nearestFree(idx(ext.l + Math.round(coreCols * 0.72), ext.t + Math.round(coreRows * 0.62)));
       hx = start % cols;
       hz = Math.floor(start / cols);
       path = [];
@@ -400,15 +416,15 @@ export function NightHero() {
     }
 
     function respawn() {
-      const want = Math.min(cols, rows) * 0.55;
-      const t = target >= 0 ? target : idx(cols >> 1, rows >> 1);
+      const want = Math.min(coreCols, coreRows) * 0.55;
+      const t = target >= 0 ? target : idx(Math.round(cx0), Math.round(cz0));
       const tx = t % cols;
       const tz = Math.floor(t / cols);
       let bestCell = -1;
       let bestScore = -Infinity;
       for (let k = 0; k < 40; k++) {
-        const x = 1 + Math.floor(Math.random() * (cols - 2));
-        const z = 1 + Math.floor(Math.random() * (rows - 2));
+        const x = ext.l + 1 + Math.floor(Math.random() * (coreCols - 2));
+        const z = ext.t + 1 + Math.floor(Math.random() * (coreRows - 2));
         if (blocked[idx(x, z)]) continue;
         const s = -Math.abs(Math.hypot(x - tx, z - tz) - want);
         if (s > bestScore) {
@@ -425,21 +441,65 @@ export function NightHero() {
 
     // ---------------------------------------------------------- sizing + glass
     const pixels = new THREE.Vector2();
-    function fitCamera() {
+    function placeCamera(frac: number, lift: number) {
       const aspect = w / h;
       camera.aspect = aspect;
       const portrait = aspect < 0.9;
-      const span = (letterBox.max.x - letterBox.min.x + CELL) / (portrait ? 0.82 : 0.62);
+      const span = (letterBox.max.x - letterBox.min.x + CELL) / frac;
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const dist = span / 2 / Math.tan(vFov / 2) / aspect;
       const center = letterBox.getCenter(new THREE.Vector3());
       const pitch = THREE.MathUtils.degToRad(portrait ? 64 : 52);
       // Push the letters into the upper part of the frame; the copy sits below.
-      const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6));
+      const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6) + lift);
       camera.position.set(look.x, Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
       camera.lookAt(look);
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
       (scene.fog as THREE.FogExp2).density = 0.5 / dist;
+    }
+
+    // Screen-space top and bottom (CSS px) of the lettering, blocks included.
+    const corner = new THREE.Vector3();
+    function letterSpan() {
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const x of [letterBox.min.x, letterBox.max.x])
+        for (const y of [0, CELL * 2.6])
+          for (const z of [letterBox.min.z - CELL / 2, letterBox.max.z + CELL / 2]) {
+            corner.set(x, y, z).project(camera);
+            const sy = (1 - corner.y) * 0.5 * h;
+            top = Math.min(top, sy);
+            bottom = Math.max(bottom, sy);
+          }
+      return { top, bottom };
+    }
+
+    // Keep the letters between the top controls and the headline on every screen:
+    // first lift them into free space above, and only shrink them if that is not enough.
+    function fitCamera() {
+      const portrait = w / h < 0.9;
+      const base = portrait ? 0.82 : 0.62;
+      const c = canvas!.getBoundingClientRect();
+      const copyTop = copyRef.current ? copyRef.current.getBoundingClientRect().top - c.top : h;
+      const navBottom = controlRefs.current[0] ? controlRefs.current[0].getBoundingClientRect().bottom - c.top : 80;
+      const floorY = copyTop - (portrait ? 20 : 32);
+      const ceilY = navBottom + (portrait ? 18 : 40);
+      for (let frac = base; frac >= 0.36; frac -= 0.02) {
+        placeCamera(frac, 0);
+        if (letterSpan().bottom <= floorY) return;
+        // Lift until the top meets the ceiling (lifting moves the letters up the screen).
+        let lo = 0;
+        let hi = 12;
+        for (let k = 0; k < 14; k++) {
+          const mid = (lo + hi) / 2;
+          placeCamera(frac, mid);
+          if (letterSpan().top < ceilY) hi = mid;
+          else lo = mid;
+        }
+        placeCamera(frac, lo);
+        if (letterSpan().bottom <= floorY) return;
+      }
     }
 
     function measure() {
@@ -450,6 +510,34 @@ export function NightHero() {
         const r = el.getBoundingClientRect();
         v.set(r.left - c.left + r.width / 2, c.bottom - r.bottom + r.height / 2, r.width / 2, r.height / 2);
       });
+    }
+
+    const coverRay = new THREE.Raycaster();
+    const coverHit = new THREE.Vector3();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const MAX_EXT = 90; // cells per side; beyond this the fog has swallowed the grid anyway
+    function coverage() {
+      camera.updateMatrixWorld();
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let gy = -1; gy <= 1; gy += 0.5)
+        for (let gx = -1; gx <= 1; gx += 0.5) {
+          coverRay.setFromCamera(new THREE.Vector2(gx, gy), camera);
+          if (!coverRay.ray.intersectPlane(groundPlane, coverHit)) {
+            minZ = -Infinity;
+            continue;
+          }
+          minX = Math.min(minX, coverHit.x);
+          maxX = Math.max(maxX, coverHit.x);
+          minZ = Math.min(minZ, coverHit.z);
+          maxZ = Math.max(maxZ, coverHit.z);
+        }
+      const side = (d: number) => Math.min(MAX_EXT, Math.max(0, Math.ceil(d / CELL) + 3));
+      return {
+        l: side(-coreCols / 2 * CELL - minX),
+        r: side(maxX - coreCols / 2 * CELL),
+        t: side(-coreRows / 2 * CELL - minZ),
+        b: side(maxZ - coreRows / 2 * CELL),
+      };
     }
 
     let portraitNow: boolean | null = null;
@@ -467,12 +555,24 @@ export function NightHero() {
       const portrait = w / h < 0.9;
       if (portrait !== portraitNow) {
         portraitNow = portrait;
+        ext = { l: 0, r: 0, t: 0, b: 0 };
         buildWorld(portrait);
       }
       fitCamera();
+      // Grow the grid (never shrink, so the chase isn't reset by small resizes) until it fills the view.
+      const need = coverage();
+      if (need.l > ext.l || need.r > ext.r || need.t > ext.t || need.b > ext.b) {
+        ext = { l: Math.max(ext.l, need.l), r: Math.max(ext.r, need.r), t: Math.max(ext.t, need.t), b: Math.max(ext.b, need.b) };
+        buildWorld(portrait);
+        fitCamera();
+      }
       measure();
       if (!running) frame(performance.now(), true);
     }
+    // With reduced motion there is no loop, so a weather change paints one settled frame.
+    redrawRef.current = () => {
+      if (!running) frame(performance.now(), true);
+    };
 
     // ---------------------------------------------------------- frame
     let last = performance.now();
@@ -540,7 +640,7 @@ export function NightHero() {
       }
 
       // Hunter, its light and the catch burst.
-      const pos = new THREE.Vector3((hx - cols / 2 + 0.5) * CELL, CELL * 0.5, (hz - rows / 2 + 0.5) * CELL);
+      const pos = new THREE.Vector3((hx - cx0 + 0.5) * CELL, CELL * 0.5, (hz - cz0 + 0.5) * CELL);
       const burst = Math.max(0, 1 - (now - burstAt) / 650);
       hunter.position.copy(pos);
       hunter.scale.setScalar(now < pausedUntil ? 0.7 + burst * 0.8 : 1 + 0.06 * Math.sin(now / 160));
@@ -555,16 +655,18 @@ export function NightHero() {
 
       // Visited cells glow pen blue and fade.
       if (tiles) {
+        let dirty = false;
         for (let i = 0; i < visitedAt.length; i++) {
           const t = visitedAt[i];
           if (!t) continue;
+          dirty = true;
           const a = 1 - (now - t) / FADE_MS;
           if (a <= 0) {
             visitedAt[i] = 0;
             tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
           } else tiles.setColorAt(i, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a));
         }
-        if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+        if (dirty && tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
       }
       blockMat.emissiveIntensity = Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
 
@@ -619,8 +721,8 @@ export function NightHero() {
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
-      const x = Math.floor(hit.x / CELL + cols / 2);
-      const z = Math.floor(hit.z / CELL + rows / 2);
+      const x = Math.floor(hit.x / CELL + cx0);
+      const z = Math.floor(hit.z / CELL + cz0);
       if (x < 0 || z < 0 || x >= cols || z >= rows) return -1;
       return idx(x, z);
     }
@@ -691,7 +793,7 @@ export function NightHero() {
     const ro = new ResizeObserver(resize);
     ro.observe(section);
     controlRefs.current.forEach((el) => el && ro.observe(el));
-    document.fonts?.ready.then(measure);
+    document.fonts?.ready.then(resize);
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
@@ -728,14 +830,23 @@ export function NightHero() {
   // Re-render a still frame when the weather changes under reduced motion.
   useEffect(() => {
     weatherRef.current = weather;
+    redrawRef.current();
   }, [weather]);
 
-  const nextWeather = () => {
-    const i = WEATHER.findIndex((x) => x.id === weather);
-    setWeather(WEATHER[(i + 1) % WEATHER.length].id);
+  const pickWeather = (id: Weather) => {
+    if (id === weather) return;
+    setWeather(id);
     play("tick");
   };
-  const WeatherIcon = weather === "rain" ? CloudRain : weather === "snow" ? Snowflake : SunHorizon;
+  // Radio group keys: arrows move and select, focus follows.
+  const onWeatherKey = (e: React.KeyboardEvent) => {
+    const dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const i = (WEATHER.findIndex((x) => x.id === weather) + dir + WEATHER.length) % WEATHER.length;
+    pickWeather(WEATHER[i].id);
+    weatherBtns.current[i]?.focus();
+  };
   const capsule = gl
     ? "text-[#eef2f7]"
     : "border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
@@ -822,7 +933,7 @@ export function NightHero() {
       </div>
 
       {/* The copy. Thin, wide type in the spirit of a field study. */}
-      <div className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--edge)] z-10 max-w-[min(40rem,calc(100%-2*var(--edge)))]">
+      <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--edge)] z-10 max-w-[min(40rem,calc(100%-2*var(--edge)))]">
         <h1
           id="hero-title"
           className="font-display text-[1.75rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
@@ -843,21 +954,34 @@ export function NightHero() {
 
       {/* Bottom: weather capsule and the main call to action. */}
       <div className="absolute bottom-[max(28px,3vh)] left-[var(--edge)] z-10">
-        <button
+        <div
           ref={(el) => void (controlRefs.current[2] = el)}
-          type="button"
-          onClick={nextWeather}
-          aria-label={`Weather: ${weather}. Change weather`}
-          className={`inline-flex h-12 items-center gap-2.5 rounded-full px-5 text-[15px] font-medium ${capsule}`}
+          role="radiogroup"
+          aria-label="Weather"
+          onKeyDown={onWeatherKey}
+          className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}
         >
-          <WeatherIcon size={18} aria-hidden="true" />
-          Night
-          <span aria-hidden="true" className="text-white/60">
-            /
-          </span>
-          {WEATHER.find((x) => x.id === weather)!.label}
-          <CaretUp size={14} aria-hidden="true" className="text-white/70" />
-        </button>
+          {WEATHER.map((x, i) => {
+            const on = x.id === weather;
+            return (
+              <button
+                key={x.id}
+                ref={(el) => void (weatherBtns.current[i] = el)}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                onClick={() => pickWeather(x.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium motion-safe:transition-colors max-sm:px-3 max-sm:text-sm ${
+                  on ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
+                }`}
+              >
+                <x.Icon size={16} weight={on ? "fill" : "regular"} aria-hidden="true" />
+                <span className={on ? "" : "max-[400px]:sr-only"}>{x.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="absolute right-[var(--edge)] bottom-[max(28px,3vh)] z-10">
