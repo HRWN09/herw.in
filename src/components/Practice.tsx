@@ -61,7 +61,7 @@ async function Stats() {
 
   if (!stats.ok) {
     return (
-      <div className="rounded-[14px] border border-grid bg-sheet p-8">
+      <div className="chamfer border border-grid bg-sheet p-8">
         <p className="text-lg">LeetCode isn&apos;t answering right now, so the live numbers can&apos;t load.</p>
         <p className="mt-2 text-ink-soft">They usually come back within the hour.</p>
         <div className="mt-6">
@@ -80,7 +80,7 @@ async function Stats() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-3 lg:grid-rows-[auto_auto]">
-      <div className="flex flex-col justify-between rounded-[14px] border border-grid bg-sheet p-7 lg:row-span-2">
+      <div className="flex flex-col justify-between chamfer border border-grid bg-sheet p-7 lg:row-span-2">
         <div>
           <p className="text-7xl font-bold tracking-[-0.04em] sm:text-8xl">{solved.all}</p>
           <p className="mt-2 text-ink-soft">problems solved on LeetCode</p>
@@ -106,7 +106,7 @@ async function Stats() {
         </div>
       </div>
 
-      <div className="rounded-[14px] border border-grid bg-sheet p-7 lg:col-span-2">
+      <div className="chamfer border border-grid bg-sheet p-7 lg:col-span-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-bold">
             <span className="sm:hidden">Last 6 months</span>
@@ -125,7 +125,7 @@ async function Stats() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 rounded-[14px] border border-grid bg-sheet p-7 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
+      <div className="flex flex-col gap-6 chamfer border border-grid bg-sheet p-7 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
         <div>
           <h3 className="font-bold">Practising now</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ export function Practice() {
       className="scroll-mt-16 bg-paper py-20 sm:py-28"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="practice-title" className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+        <h2 id="practice-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
           DSA practice
         </h2>
         <p className="mt-4 max-w-[55ch] text-lg leading-relaxed text-ink-soft">

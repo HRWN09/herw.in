@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  ArrowSquareOut,
   Briefcase,
   ChartBar,
   Code,

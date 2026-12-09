@@ -36,7 +36,7 @@ function ResultPlot() {
   const { title, note, bars } = neuropath.result;
   const max = Math.max(...bars.map((b) => b.value));
   return (
-    <figure className="graph-paper rounded-[14px] border border-grid p-6">
+    <figure className="graph-paper chamfer border border-grid p-6">
       <figcaption className="font-bold">{title}</figcaption>
       <ul className="mt-6 space-y-5">
         {bars.map((b) => (
@@ -62,12 +62,12 @@ export function Projects() {
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-16 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="work-title" className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+        <h2 id="work-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
           Things I&apos;ve built
         </h2>
 
         <article aria-labelledby="neuropath-title" className="mt-12">
-          <div className="overflow-hidden rounded-[14px] border border-grid bg-sheet">
+          <div className="overflow-hidden chamfer border border-grid bg-sheet">
             <Image
               src={neuropath.image}
               alt={neuropath.imageAlt}
@@ -78,7 +78,7 @@ export function Projects() {
           </div>
           <div className="mt-10 grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <h3 id="neuropath-title" className="text-3xl font-bold tracking-[-0.02em]">
+              <h3 id="neuropath-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase">
                 {neuropath.name}
               </h3>
               <p className="mt-3 max-w-[58ch] text-lg leading-relaxed text-ink-soft">{neuropath.tagline}</p>
@@ -102,7 +102,7 @@ export function Projects() {
 
         <article aria-labelledby="vetdiagno-title" className="mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
-            <h3 id="vetdiagno-title" className="text-3xl font-bold tracking-[-0.02em]">
+            <h3 id="vetdiagno-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase">
               {vetdiagno.name}
             </h3>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">{vetdiagno.tagline}</p>
@@ -129,7 +129,7 @@ export function Projects() {
               <Links links={vetdiagno.links} />
             </div>
           </div>
-          <div className="overflow-hidden rounded-[14px] border border-grid bg-sheet lg:col-span-7">
+          <div className="overflow-hidden chamfer border border-grid bg-sheet lg:col-span-7">
             <Image
               src={vetdiagno.image}
               alt={vetdiagno.imageAlt}

@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Geist, Lexend_Peta } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/lib/brand";
 import { Experience } from "@/components/experience/Experience";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
+});
+
+// Thin, very wide display face for headlines.
+const lexendPeta = Lexend_Peta({
+  variable: "--font-lexend-peta",
+  subsets: ["latin"],
+  weight: ["200", "300"],
 });
 
 export const metadata: Metadata = {
@@ -31,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} antialiased`}>
+    <html lang="en" className={`${geist.variable} ${lexendPeta.variable} antialiased`}>
       <body className="min-h-dvh bg-paper font-sans text-ink">
         <Experience>{children}</Experience>
       </body>

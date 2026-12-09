@@ -1,5 +1,5 @@
 import { Nav } from "@/components/Nav";
-import { HunterHero } from "@/components/sections/HunterHero";
+import { NightHero } from "@/components/night/NightHero";
 import { Projects } from "@/components/Projects";
 import { AlgoRace } from "@/components/sections/AlgoRace";
 import { Skills } from "@/components/sections/Skills";
@@ -20,7 +20,7 @@ export default function Home() {
       <Nav />
       <PathRail />
       <main id="main">
-        <HunterHero />
+        <NightHero />
         <Projects />
         <AlgoRace />
         <Skills />

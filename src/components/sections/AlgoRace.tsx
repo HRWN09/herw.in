@@ -310,7 +310,7 @@ export function AlgoRace() {
   return (
     <section id="lab" ref={sectionRef} aria-labelledby="lab-title" className="scroll-mt-16 border-y border-grid bg-sheet py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="lab-title" className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+        <h2 id="lab-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
           Race the algorithms
         </h2>
         <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-soft">

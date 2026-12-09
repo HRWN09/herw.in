@@ -13,7 +13,7 @@ export function Contact() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-16 border-t border-grid py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="contact-title" className="text-5xl font-bold tracking-[-0.04em] sm:text-7xl">
+        <h2 id="contact-title" className="font-display text-4xl leading-[1.05] font-extralight tracking-[0.01em] uppercase sm:text-7xl">
           Your move
         </h2>
         <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
@@ -21,7 +21,7 @@ export function Contact() {
           how to reach me.
         </p>
 
-        <div className="mt-10 rounded-[14px] border border-grid bg-sheet p-6 sm:p-8">
+        <div className="mt-10 chamfer border border-grid bg-sheet p-6 sm:p-8">
           <p className="text-ink-soft">Email</p>
           <p className="mt-1 text-2xl font-bold tracking-[-0.02em] break-all sm:text-4xl">{profile.email}</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -42,7 +42,7 @@ export function Contact() {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex h-full min-h-24 flex-col justify-between rounded-[14px] border border-grid bg-sheet p-5 transition-colors hover:border-pen"
+                className="group flex h-full min-h-24 flex-col justify-between chamfer border border-grid bg-sheet p-5 transition-colors hover:border-pen"
               >
                 <span className="flex items-center justify-between">
                   <Icon size={24} aria-hidden="true" />

@@ -1,0 +1,877 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { ArrowUpRight, CloudRain, Command, Snowflake, SunHorizon, CaretUp } from "@phosphor-icons/react";
+import { search, neighbors } from "@/lib/pathfinding";
+import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
+import { achievements, profile } from "@/content/site";
+import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
+import { addSnow } from "./snow";
+import { lensGlsl } from "./lens.glsl";
+import { waterGlsl } from "./water.glsl";
+
+type Weather = "rain" | "snow" | "clear";
+const WEATHER: { id: Weather; label: string }[] = [
+  { id: "rain", label: "Rain" },
+  { id: "snow", label: "Snow" },
+  { id: "clear", label: "Clear" },
+];
+
+const CELL = 0.5; // world units per grid cell
+const REPLAN_MS = 90;
+const FADE_MS = 700;
+
+// ---------------------------------------------------------------- shaders
+const fullscreenVert = /* glsl */ `
+  varying vec2 vUv;
+  void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }
+`;
+
+// Falling streaks drawn into the scene texture, so they bend behind the glass.
+const rainFrag = /* glsl */ `
+  uniform float clock, amount, wind;
+  uniform vec2 res;
+  varying vec2 vUv;
+  float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  void main(){
+    vec2 p = vUv * res;
+    float a = 0.;
+    for (int L = 0; L < 3; L++) {
+      float f = float(L) / 2.;
+      float colW = mix(7., 19., f);
+      float speed = mix(820., 1500., f);
+      float len = mix(12., 30., f);
+      vec2 q = p;
+      q.x += q.y * wind * .16;
+      float col = floor(q.x / colW);
+      float r = h(col + float(L) * 37.);
+      if (r > .5) continue;
+      float x = (fract(q.x / colW) - .5) * colW;
+      float y = q.y + clock * speed + r * 3000.;
+      float seg = mod(y, 520. + r * 420.);
+      float streak = smoothstep(0., len * .25, seg) * (1. - smoothstep(len * .25, len, seg));
+      a += streak * exp(-x * x / (.35 + f * .3)) * mix(.16, .42, f);
+    }
+    gl_FragColor = vec4(vec3(.62, .7, .82) * a * amount * .55, 1.);
+  }
+`;
+
+// Final pass: scene texture through the liquid-glass lens, then rain on the controls.
+const compositeFrag = /* glsl */ `
+  uniform sampler2D sceneTex;
+  uniform float clock;
+  uniform vec4 seasonMix;
+  varying vec2 vUv;
+  ${lensGlsl}
+  ${waterGlsl}
+  vec3 acesFit(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+  vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+  void main(){
+    vec2 uv = vUv;
+    float face, rim;
+    vec2 reflection, light;
+    vec2 q = glassRay(uv, vec4(0.), 0., face, rim, reflection, light);
+    vec2 d = (q - uv) * .045 * (1. - .85 * abs(face));
+    vec3 rgb = vec3(texture2D(sceneTex, clamp(q + d, 0., 1.)).r,
+                    texture2D(sceneTex, q).g,
+                    texture2D(sceneTex, clamp(q - d, 0., 1.)).b);
+    rgb = mix(rgb, texture2D(sceneTex, reflection).rgb, rim);
+    // Lighter face for the first two capsules, smoked face for the rest.
+    rgb = mix(rgb, rgb * 1.18 + .025, max(face, 0.) * .55);
+    rgb = mix(rgb, rgb * .55, max(-face, 0.) * .55);
+    rgb = toSRGB(acesFit(rgb * 1.15));
+    rgb *= 1. - 1.4 * light.y;
+    rgb += light.x;
+    glassShower(uv * glassViewport, rgb);
+    gl_FragColor = vec4(rgb, 1.);
+  }
+`;
+
+export function NightHero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlRefs = useRef<(HTMLElement | null)[]>([null, null, null, null]);
+  const caughtRef = useRef<HTMLSpanElement>(null);
+  const escapeRef = useRef<HTMLSpanElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const weatherRef = useRef<Weather>("rain");
+  const flashRef = useRef(-1e9);
+  const [weather, setWeather] = useState<Weather>("rain");
+  const [gl, setGl] = useState(true);
+  const { unlock, play, unlocked, setPaletteOpen } = useExperience();
+  const unlockRef = useRef(unlock);
+  const playRef = useRef(play);
+
+  useEffect(() => {
+    unlockRef.current = unlock;
+    playRef.current = play;
+    weatherRef.current = weather;
+  });
+
+  useSeekEvent("secret", () => {
+    flashRef.current = performance.now();
+  });
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const canvas = canvasRef.current;
+    if (!section || !canvas) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    } catch {
+      // No WebGL: the controls fall back to translucent CSS glass.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGl(false);
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    renderer.shadowMap.enabled = !coarse;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    // ---------------------------------------------------------- 3D scene
+    const scene = new THREE.Scene();
+    const bg = new THREE.Color("#141b25");
+    scene.background = bg;
+    scene.fog = new THREE.FogExp2(bg, 0.04);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.5;
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
+
+    scene.add(new THREE.HemisphereLight("#7f93b3", "#0a0d12", 1.1));
+    const moon = new THREE.DirectionalLight("#c3d4ee", 2.8);
+    moon.position.set(-9, 14, -6);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    moon.shadow.camera.left = -18;
+    moon.shadow.camera.right = 18;
+    moon.shadow.camera.top = 12;
+    moon.shadow.camera.bottom = -12;
+    moon.shadow.bias = -0.0008;
+    scene.add(moon);
+
+    // Grid of the world: same A* grid as the 2D version, in world space.
+    let cols = 72;
+    let rows = 44;
+    let letters = new Uint8Array(0);
+    let blocked = new Uint8Array(0);
+    let visitedAt = new Float64Array(0);
+
+    const floorMat = new THREE.MeshStandardMaterial({ color: "#0f141b", roughness: 0.55, metalness: 0.1, envMapIntensity: 0.06 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    let gridLines: THREE.LineSegments | null = null;
+
+    const blockMat = new THREE.MeshPhysicalMaterial({
+      color: "#2b3442",
+      roughness: 0.22,
+      metalness: 0.35,
+      clearcoat: 1,
+      clearcoatRoughness: 0.07,
+      emissive: new THREE.Color("#6f9bff"),
+      emissiveIntensity: 0,
+    });
+    let blocks: THREE.InstancedMesh | null = null;
+    let tiles: THREE.InstancedMesh | null = null;
+    const tileColor = new THREE.Color();
+
+    const hunterLight = new THREE.PointLight("#ff6a3d", 26, 8, 2);
+    hunterLight.castShadow = !coarse;
+    hunterLight.shadow.mapSize.set(512, 512);
+    const hunter = new THREE.Mesh(
+      new THREE.SphereGeometry(CELL * 0.42, 32, 16),
+      new THREE.MeshStandardMaterial({ color: "#ff6a3d", emissive: "#ff5a2c", emissiveIntensity: 4 }),
+    );
+    scene.add(hunter, hunterLight);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(CELL * 0.3, CELL * 0.42, 40),
+      new THREE.MeshBasicMaterial({ color: "#8fb1ff", transparent: true, opacity: 0.9, toneMapped: false }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+    ring.visible = false;
+    scene.add(ring);
+
+    // Preallocated so the path can grow without reallocating the buffer.
+    const MAX_PATH = 4096;
+    const pathGeo = new THREE.BufferGeometry();
+    pathGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(MAX_PATH * 3), 3));
+    pathGeo.setDrawRange(0, 0);
+    const pathLine = new THREE.Line(
+      pathGeo,
+      new THREE.LineDashedMaterial({ color: "#8fb1ff", dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.8 }),
+    );
+    scene.add(pathLine);
+
+    const toWorld = (i: number) =>
+      new THREE.Vector3(((i % cols) - cols / 2 + 0.5) * CELL, 0, (Math.floor(i / cols) - rows / 2 + 0.5) * CELL);
+    const idx = (x: number, z: number) => z * cols + x;
+
+    // ---------------------------------------------------------- layout of the world
+    let letterBox = new THREE.Box3();
+    function buildWorld(portrait: boolean) {
+      cols = portrait ? 34 : 72;
+      rows = portrait ? 54 : 44;
+      letters = new Uint8Array(cols * rows);
+      blocked = new Uint8Array(cols * rows);
+      visitedAt = new Float64Array(cols * rows);
+      const lines = portrait ? ["HRW", "N09"] : ["HRWN09"];
+      const top = portrait ? 10 : 9;
+      lines.forEach((line, li) => {
+        const ox = Math.floor((cols - textWidth(line)) / 2);
+        for (const [gx, gy] of textCells(line, ox, top + li * (GLYPH_H + 2))) letters[idx(gx, gy)] = blocked[idx(gx, gy)] = 1;
+      });
+
+      if (blocks) {
+        scene.remove(blocks);
+        blocks.geometry.dispose();
+      }
+      const count = letters.reduce((a, b) => a + b, 0);
+      blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(CELL * 0.9, 1, CELL * 0.9, 3, 0.05), blockMat, count);
+      blocks.castShadow = true;
+      blocks.receiveShadow = true;
+      const m = new THREE.Matrix4();
+      letterBox = new THREE.Box3();
+      let k = 0;
+      for (let i = 0; i < letters.length; i++) {
+        if (!letters[i]) continue;
+        const p = toWorld(i);
+        const h = CELL * (1.5 + ((i * 7919) % 13) / 13); // small height variation
+        m.compose(new THREE.Vector3(p.x, h / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1));
+        blocks.setMatrixAt(k++, m);
+        letterBox.expandByPoint(p);
+      }
+      scene.add(blocks);
+
+      if (tiles) {
+        scene.remove(tiles);
+        tiles.geometry.dispose();
+      }
+      const tileGeo = new THREE.PlaneGeometry(CELL * 0.9, CELL * 0.9);
+      tileGeo.rotateX(-Math.PI / 2);
+      tiles = new THREE.InstancedMesh(
+        tileGeo,
+        new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+        cols * rows,
+      );
+      for (let i = 0; i < cols * rows; i++) {
+        const p = toWorld(i);
+        m.makeTranslation(p.x, 0.012, p.z);
+        tiles.setMatrixAt(i, m);
+        tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
+      }
+      scene.add(tiles);
+
+      if (gridLines) {
+        scene.remove(gridLines);
+        gridLines.geometry.dispose();
+      }
+      const pts: number[] = [];
+      const w = cols * CELL;
+      const d = rows * CELL;
+      for (let x = 0; x <= cols; x++) pts.push(x * CELL - w / 2, 0.006, -d / 2, x * CELL - w / 2, 0.006, d / 2);
+      for (let z = 0; z <= rows; z++) pts.push(-w / 2, 0.006, z * CELL - d / 2, w / 2, 0.006, z * CELL - d / 2);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      gridLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 }));
+      scene.add(gridLines);
+
+      const start = nearestFree(idx(Math.round(cols * 0.72), Math.round(rows * 0.62)));
+      hx = start % cols;
+      hz = Math.floor(start / cols);
+      path = [];
+    }
+
+    function nearestFree(i: number) {
+      if (!blocked[i]) return i;
+      const seen = new Uint8Array(cols * rows);
+      const q = [i];
+      seen[i] = 1;
+      while (q.length) {
+        const c = q.shift()!;
+        if (!blocked[c]) return c;
+        for (const nb of neighbors(c, cols, rows))
+          if (!seen[nb]) {
+            seen[nb] = 1;
+            q.push(nb);
+          }
+      }
+      return i;
+    }
+
+    // ---------------------------------------------------------- post passes
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const quad = new THREE.PlaneGeometry(2, 2);
+    const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 16);
+
+    const rainMat = new THREE.ShaderMaterial({
+      vertexShader: fullscreenVert,
+      fragmentShader: rainFrag,
+      uniforms: { clock: { value: 0 }, amount: { value: 1 }, wind: { value: 0.6 }, res: { value: new THREE.Vector2(1, 1) } },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const overlay = new THREE.Scene();
+    const rainMesh = new THREE.Mesh(quad, rainMat);
+    rainMesh.frustumCulled = false;
+    overlay.add(rainMesh);
+    const storm = addSnow(THREE, overlay);
+    // The snow is a screen-space overlay; it must not test against the 3D depth buffer.
+    storm.snow.material.depthTest = false;
+
+    const glassRects = [0, 1, 2, 3].map(() => new THREE.Vector4());
+    const composite = new THREE.ShaderMaterial({
+      vertexShader: fullscreenVert,
+      fragmentShader: compositeFrag,
+      uniforms: {
+        sceneTex: { value: rt.texture },
+        clock: { value: 0 },
+        seasonMix: { value: new THREE.Vector4(1, 0, 0, 0) },
+        glassRects: { value: glassRects },
+        glassContact: { value: new THREE.Vector4() },
+        glassViewport: { value: new THREE.Vector2(1, 1) },
+        pickerRect: { value: new THREE.Vector4() },
+        pickerTiles: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4()) },
+        pickerReveal: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+    });
+    const screen = new THREE.Scene();
+    const screenMesh = new THREE.Mesh(quad, composite);
+    screenMesh.frustumCulled = false;
+    screen.add(screenMesh);
+
+    // ---------------------------------------------------------- hunter state
+    let hx = 0;
+    let hz = 0;
+    let path: number[] = [];
+    let pathIdx = 0;
+    let lastPlan = 0;
+    let target = -1;
+    let pointerActive = false;
+    let pausedUntil = 0;
+    let chaseStart = performance.now();
+    let escapeStart = 0;
+    let escapeAwarded = false;
+    let caught = 0;
+    let best = 0;
+    let lastHud = 0;
+    let burstAt = -1e9;
+    let raf = 0;
+    let running = false;
+    let visible = true;
+    let w = 1;
+    let h = 1;
+    let rain = 1;
+    let snow = 0;
+
+    function plan(now: number) {
+      if (target < 0) return;
+      const from = nearestFree(idx(Math.round(hx), Math.round(hz)));
+      const res = search({ cols, rows, walls: blocked, start: from, goal: nearestFree(target) }, "astar");
+      const n = Math.min(res.order.length, 520);
+      for (let k = 0; k < n; k++) visitedAt[res.order[k]] = now;
+      path = res.path;
+      pathIdx = 1;
+      lastPlan = now;
+      const attr = pathGeo.getAttribute("position") as THREE.BufferAttribute;
+      const n2 = Math.min(path.length, MAX_PATH);
+      for (let k = 0; k < n2; k++) {
+        const p = toWorld(path[k]);
+        attr.setXYZ(k, p.x, 0.04, p.z);
+      }
+      attr.needsUpdate = true;
+      pathGeo.setDrawRange(0, n2);
+      pathLine.computeLineDistances();
+    }
+
+    function respawn() {
+      const want = Math.min(cols, rows) * 0.55;
+      const t = target >= 0 ? target : idx(cols >> 1, rows >> 1);
+      const tx = t % cols;
+      const tz = Math.floor(t / cols);
+      let bestCell = -1;
+      let bestScore = -Infinity;
+      for (let k = 0; k < 40; k++) {
+        const x = 1 + Math.floor(Math.random() * (cols - 2));
+        const z = 1 + Math.floor(Math.random() * (rows - 2));
+        if (blocked[idx(x, z)]) continue;
+        const s = -Math.abs(Math.hypot(x - tx, z - tz) - want);
+        if (s > bestScore) {
+          bestScore = s;
+          bestCell = idx(x, z);
+        }
+      }
+      if (bestCell >= 0) {
+        hx = bestCell % cols;
+        hz = Math.floor(bestCell / cols);
+      }
+      path = [];
+    }
+
+    // ---------------------------------------------------------- sizing + glass
+    const pixels = new THREE.Vector2();
+    function fitCamera() {
+      const aspect = w / h;
+      camera.aspect = aspect;
+      const portrait = aspect < 0.9;
+      const span = (letterBox.max.x - letterBox.min.x + CELL) / (portrait ? 0.82 : 0.62);
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const dist = span / 2 / Math.tan(vFov / 2) / aspect;
+      const center = letterBox.getCenter(new THREE.Vector3());
+      const pitch = THREE.MathUtils.degToRad(portrait ? 58 : 52);
+      // Push the letters into the upper part of the frame; the copy sits below.
+      const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6));
+      camera.position.set(look.x, Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
+      camera.lookAt(look);
+      camera.updateProjectionMatrix();
+      (scene.fog as THREE.FogExp2).density = 0.5 / dist;
+    }
+
+    function measure() {
+      const c = canvas!.getBoundingClientRect();
+      controlRefs.current.forEach((el, i) => {
+        const v = glassRects[i];
+        if (!el || !el.offsetParent) return v.set(0, 0, 0, 0);
+        const r = el.getBoundingClientRect();
+        v.set(r.left - c.left + r.width / 2, c.bottom - r.bottom + r.height / 2, r.width / 2, r.height / 2);
+      });
+    }
+
+    let portraitNow: boolean | null = null;
+    function resize() {
+      w = section!.clientWidth;
+      h = section!.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      renderer.getDrawingBufferSize(pixels);
+      rt.setSize(pixels.x, pixels.y);
+      rainMat.uniforms.res.value.set(w, h);
+      composite.uniforms.glassViewport.value.set(w, h);
+      const portrait = w / h < 0.9;
+      if (portrait !== portraitNow) {
+        portraitNow = portrait;
+        buildWorld(portrait);
+      }
+      fitCamera();
+      measure();
+      if (!running) frame(performance.now(), true);
+    }
+
+    // ---------------------------------------------------------- frame
+    let last = performance.now();
+    let clock = 0;
+    function frame(now: number, still = false) {
+      const dt = still ? 0 : Math.min(0.05, (now - last) / 1000);
+      last = now;
+      clock += dt;
+
+      // Ease the weather.
+      const wx = weatherRef.current;
+      const ease = still ? 1 : Math.min(1, dt * 2.2);
+      rain += ((wx === "rain" ? 1 : 0) - rain) * ease;
+      snow += ((wx === "snow" ? 1 : 0) - snow) * ease;
+
+      if (!still && now >= pausedUntil) {
+        if (target >= 0 && now - lastPlan > REPLAN_MS) plan(now);
+        const speed = 10 + Math.min(7, ((now - chaseStart) / 1000) * 0.7);
+        let budget = speed * dt;
+        while (budget > 0 && pathIdx < path.length) {
+          const nx = path[pathIdx] % cols;
+          const nz = Math.floor(path[pathIdx] / cols);
+          const dx = nx - hx;
+          const dz = nz - hz;
+          const dist = Math.hypot(dx, dz);
+          if (dist <= budget) {
+            hx = nx;
+            hz = nz;
+            budget -= dist;
+            pathIdx++;
+          } else {
+            hx += (dx / dist) * budget;
+            hz += (dz / dist) * budget;
+            budget = 0;
+          }
+        }
+        if (target >= 0) {
+          const g = nearestFree(target);
+          const reached = Math.hypot(hx - (g % cols), hz - Math.floor(g / cols)) < 0.35;
+          if (reached && (g === target || !pointerActive)) {
+            caught++;
+            burstAt = now;
+            pausedUntil = now + 900;
+            escapeStart = 0;
+            if (statusRef.current) statusRef.current.textContent = `Found you. That's ${caught}.`;
+            unlockRef.current("caught");
+            playRef.current("caught");
+            hud(now, true);
+            window.setTimeout(() => {
+              respawn();
+              chaseStart = performance.now();
+            }, 650);
+          }
+        }
+        if (pointerActive && now >= pausedUntil) {
+          const hiding = target < 0 || blocked[target] !== 0;
+          if (hiding) escapeStart = 0;
+          else if (!escapeStart) escapeStart = now;
+        }
+        if (pointerActive && escapeStart && !escapeAwarded && now - escapeStart > 10_000) {
+          escapeAwarded = true;
+          unlockRef.current("escape");
+        }
+        hud(now);
+      }
+
+      // Hunter, its light and the catch burst.
+      const pos = new THREE.Vector3((hx - cols / 2 + 0.5) * CELL, CELL * 0.5, (hz - rows / 2 + 0.5) * CELL);
+      const burst = Math.max(0, 1 - (now - burstAt) / 650);
+      hunter.position.copy(pos);
+      hunter.scale.setScalar(now < pausedUntil ? 0.7 + burst * 0.8 : 1 + 0.06 * Math.sin(now / 160));
+      hunterLight.position.set(pos.x, pos.y + 0.35, pos.z);
+      hunterLight.intensity = 22 + 60 * burst;
+
+      if (target >= 0) {
+        ring.visible = true;
+        ring.position.copy(toWorld(target)).setY(0.03);
+      } else ring.visible = false;
+      pathLine.visible = target >= 0 && path.length > 1 && pathIdx < path.length;
+
+      // Visited cells glow pen blue and fade.
+      if (tiles) {
+        for (let i = 0; i < visitedAt.length; i++) {
+          const t = visitedAt[i];
+          if (!t) continue;
+          const a = 1 - (now - t) / FADE_MS;
+          if (a <= 0) {
+            visitedAt[i] = 0;
+            tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
+          } else tiles.setColorAt(i, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a));
+        }
+        if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+      }
+      blockMat.emissiveIntensity = Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
+
+      // Render: scene → texture (+ rain, snow) → lens and rain-on-glass to screen.
+      renderer.autoClear = true;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.autoClear = false;
+      rainMat.uniforms.clock.value = clock;
+      rainMat.uniforms.amount.value = rain;
+      rainMesh.visible = rain > 0.01;
+      storm.step(dt, pixels.x, pixels.y, { focus: 6.5, wind: 0.6, amount: snow, night: 1 });
+      renderer.render(overlay, orthoCam);
+      renderer.setRenderTarget(null);
+      composite.uniforms.clock.value = clock;
+      composite.uniforms.seasonMix.value.x = rain;
+      renderer.render(screen, orthoCam);
+      renderer.autoClear = true;
+    }
+
+    function hud(now: number, force = false) {
+      if (!force && now - lastHud < 200) return;
+      lastHud = now;
+      const current = pointerActive && escapeStart ? (now - escapeStart) / 1000 : 0;
+      if (current > best) best = current;
+      if (caughtRef.current) caughtRef.current.textContent = String(caught);
+      if (escapeRef.current) escapeRef.current.textContent = `${best.toFixed(1)}s`;
+    }
+
+    function loop(now: number) {
+      frame(now);
+      if (running) raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (running || reduce.matches || !visible || document.hidden) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+    }
+
+    // ---------------------------------------------------------- input
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3();
+    function cellAt(e: PointerEvent) {
+      const r = canvas!.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
+      const x = Math.floor(hit.x / CELL + cols / 2);
+      const z = Math.floor(hit.z / CELL + rows / 2);
+      if (x < 0 || z < 0 || x >= cols || z >= rows) return -1;
+      return idx(x, z);
+    }
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      if (!pointerActive) chaseStart = performance.now();
+      pointerActive = true;
+      const c = cellAt(e);
+      if (c >= 0) target = c;
+    };
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      pointerActive = false;
+      escapeStart = 0;
+      target = -1;
+      path = [];
+    };
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest("a,button")) return;
+      const c = cellAt(e);
+      if (c < 0) return;
+      if (e.pointerType !== "mouse" || reduce.matches) {
+        target = c;
+        if (reduce.matches) {
+          plan(performance.now());
+          frame(performance.now(), true);
+        }
+        if (statusRef.current) statusRef.current.textContent = "Hunter dispatched.";
+      }
+    };
+    section.addEventListener("pointermove", onMove);
+    section.addEventListener("pointerleave", onLeave);
+    section.addEventListener("pointerdown", onDown);
+
+    // Thumb or cursor on a glass control bends the lens under it.
+    const contact = composite.uniforms.glassContact.value as THREE.Vector4;
+    let pressTarget = 0;
+    const cleanups: (() => void)[] = [];
+    controlRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const move = (e: PointerEvent) => {
+        const r = el.getBoundingClientRect();
+        contact.set((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, i + 1, contact.w);
+      };
+      const down = () => (pressTarget = 1);
+      const up = () => (pressTarget = 0);
+      const leave = () => {
+        pressTarget = 0;
+        contact.set(0, 0, 0, 0);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", leave);
+      el.addEventListener("pointerleave", leave);
+      cleanups.push(() => {
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerdown", down);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", leave);
+        el.removeEventListener("pointerleave", leave);
+      });
+    });
+    const pressTick = window.setInterval(() => {
+      contact.w += (pressTarget - contact.w) * 0.35;
+    }, 16);
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(section);
+    controlRefs.current.forEach((el) => el && ro.observe(el));
+    document.fonts?.ready.then(measure);
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+      else stop();
+    });
+    io.observe(section);
+    const onVis = () => (document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", onVis);
+    const onMotion = () => (reduce.matches ? (stop(), frame(performance.now(), true)) : start());
+    reduce.addEventListener("change", onMotion);
+
+    resize();
+    if (reduce.matches) frame(performance.now(), true);
+    else start();
+
+    return () => {
+      stop();
+      window.clearInterval(pressTick);
+      cleanups.forEach((f) => f());
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      reduce.removeEventListener("change", onMotion);
+      section.removeEventListener("pointermove", onMove);
+      section.removeEventListener("pointerleave", onLeave);
+      section.removeEventListener("pointerdown", onDown);
+      storm.dispose();
+      rt.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+    };
+  }, []);
+
+  // Re-render a still frame when the weather changes under reduced motion.
+  useEffect(() => {
+    weatherRef.current = weather;
+  }, [weather]);
+
+  const nextWeather = () => {
+    const i = WEATHER.findIndex((x) => x.id === weather);
+    setWeather(WEATHER[(i + 1) % WEATHER.length].id);
+    play("tick");
+  };
+  const WeatherIcon = weather === "rain" ? CloudRain : weather === "snow" ? Snowflake : SunHorizon;
+  const capsule = gl
+    ? "text-[#eef2f7]"
+    : "border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
+
+  return (
+    <section
+      id="top"
+      ref={sectionRef}
+      aria-labelledby="hero-title"
+      className="guide-frame relative h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
+    >
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 size-full"
+        role="img"
+        aria-label="A night scene: the letters HRWN09 built from glossy blocks on a wet floor in the rain. An orange A* hunter chases your cursor around them."
+      />
+
+      <div className="guides" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i className="guide-left"></i>
+        <i className="guide-right"></i>
+        {(["left upper", "left lower", "right upper", "right lower"] as const).map((c) => (
+          <span key={c} className={`join ${c}`}>
+            <svg width="100%" height="100%">
+              <line x1="0" y1="100%" x2="100%" y2="0" />
+            </svg>
+          </span>
+        ))}
+      </div>
+
+      {/* Top: navigation capsule and command bar capsule (both drawn as liquid glass). */}
+      <nav aria-label="Main" className="absolute top-[max(28px,3vh)] left-[var(--edge)] z-10">
+        <div ref={(el) => void (controlRefs.current[0] = el)} className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}>
+          {[
+            { href: "#top", label: "Hunter", active: true },
+            { href: "#work", label: "Work" },
+            { href: "#lab", label: "Lab" },
+            { href: "#contact", label: "Contact" },
+          ].map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              aria-current={l.active ? "location" : undefined}
+              className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors max-sm:px-3 max-sm:text-sm ${
+                l.active ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
+              } ${l.href === "#lab" ? "max-sm:hidden" : ""}`}
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <div className="absolute top-[max(28px,3vh)] right-[var(--edge)] z-10 flex flex-col items-end gap-3">
+        <button
+          ref={(el) => void (controlRefs.current[1] = el)}
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className={`inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-medium ${capsule}`}
+        >
+          <Command size={16} aria-hidden="true" />
+          <span className="max-sm:hidden">Command bar</span>
+          <span className="sm:hidden">Menu</span>
+          <kbd className="rounded border border-white/30 px-1.5 text-xs max-sm:hidden">/</kbd>
+        </button>
+        <div className="text-right text-sm text-white/70 max-sm:hidden">
+          <p>
+            Times caught: <span ref={caughtRef} className="font-semibold text-white">0</span>
+          </p>
+          <p>
+            Best escape: <span ref={escapeRef} className="font-semibold text-white">0.0s</span>
+          </p>
+          <p>
+            Secrets: <span className="font-semibold text-white">{unlocked.length}/{achievements.length}</span>
+          </p>
+        </div>
+      </div>
+
+      {/* The copy. Thin, wide type in the spirit of a field study. */}
+      <div className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--edge)] z-10 max-w-[min(40rem,calc(100%-2*var(--edge)))]">
+        <h1
+          id="hero-title"
+          className="font-display text-[1.75rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
+        >
+          You can run.
+          <br />
+          My A* will
+          <br />
+          find you.
+        </h1>
+        <p className="mt-4 max-w-[30rem] text-base leading-relaxed text-white/75 sm:text-lg">
+          {profile.shortName} builds search algorithms, ML models and the apps around them.{" "}
+          <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>
+          <span className="sm:hidden">Tap the floor to send the hunter.</span>
+        </p>
+        <p ref={statusRef} aria-live="polite" className="sr-only" />
+      </div>
+
+      {/* Bottom: weather capsule and the main call to action. */}
+      <div className="absolute bottom-[max(28px,3vh)] left-[var(--edge)] z-10">
+        <button
+          ref={(el) => void (controlRefs.current[2] = el)}
+          type="button"
+          onClick={nextWeather}
+          aria-label={`Weather: ${weather}. Change weather`}
+          className={`inline-flex h-12 items-center gap-2.5 rounded-full px-5 text-[15px] font-medium ${capsule}`}
+        >
+          <WeatherIcon size={18} aria-hidden="true" />
+          Night
+          <span aria-hidden="true" className="text-white/60">
+            /
+          </span>
+          {WEATHER.find((x) => x.id === weather)!.label}
+          <CaretUp size={14} aria-hidden="true" className="text-white/70" />
+        </button>
+      </div>
+
+      <div className="absolute right-[var(--edge)] bottom-[max(28px,3vh)] z-10">
+        <button
+          ref={(el) => void (controlRefs.current[3] = el)}
+          type="button"
+          onClick={() => {
+            document.getElementById("lab")?.scrollIntoView({ behavior: "smooth" });
+            window.setTimeout(() => emit("race"), 600);
+          }}
+          aria-label="Race the algorithms"
+          className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-sm:text-base ${capsule}`}
+        >
+          <span className="max-sm:hidden">Race the algorithms</span>
+          <span className="sm:hidden">Race</span>
+          <span className="grid size-11 place-items-center rounded-full bg-white text-[#0b0f14]">
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+    </section>
+  );
+}

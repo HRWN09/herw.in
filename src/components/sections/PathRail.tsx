@@ -37,7 +37,10 @@ export function PathRail() {
   }, []);
 
   return (
-    <nav aria-label="Sections" className="fixed top-1/2 left-5 z-30 -translate-y-1/2 max-xl:hidden">
+    <nav
+      aria-label="Sections"
+      className={`fixed top-1/2 left-5 z-30 -translate-y-1/2 max-xl:hidden ${current === 0 ? "pointer-events-none opacity-0" : "opacity-100"} motion-safe:transition-opacity`}
+    >
       <ol className="flex flex-col items-center">
         {STOPS.map((s, i) => (
           <li key={s.id} className="flex flex-col items-center">

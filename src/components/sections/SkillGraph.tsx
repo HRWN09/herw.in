@@ -302,7 +302,7 @@ export function SkillGraph() {
   }, []);
 
   return (
-    <div ref={wrapRef} className="relative aspect-[4/5] w-full touch-none rounded-[14px] border border-grid bg-sheet sm:aspect-[4/3]">
+    <div ref={wrapRef} className="relative aspect-[4/5] w-full touch-none chamfer border border-grid bg-sheet sm:aspect-[4/3]">
       <canvas
         ref={canvasRef}
         className="absolute inset-0"

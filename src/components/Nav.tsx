@@ -8,6 +8,15 @@ import { useExperience, useSeekEvent } from "@/components/experience/Experience"
 export function Nav() {
   const { unlocked, soundOn, toggleSound, setPaletteOpen } = useExperience();
   const [open, setOpen] = useState(false);
+  // The hero has its own glass controls; this bar slides in once the hero is scrolled past.
+  const [inHero, setInHero] = useState(true);
+  useEffect(() => {
+    const hero = document.getElementById("top");
+    if (!hero) return;
+    const io = new IntersectionObserver(([e]) => setInHero(e.isIntersecting), { rootMargin: "-64px 0px 0px 0px" });
+    io.observe(hero);
+    return () => io.disconnect();
+  }, []);
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -36,7 +45,12 @@ export function Nav() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-grid bg-paper/85 backdrop-blur-md">
+    <header
+      inert={inHero}
+      className={`fixed inset-x-0 top-0 z-40 border-b border-grid bg-paper/85 backdrop-blur-md motion-safe:transition-transform motion-safe:duration-300 ${
+        inHero ? "-translate-y-full" : "translate-y-0"
+      }`}
+    >
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a href="#top" className="flex items-center gap-2.5 py-2 text-lg font-bold tracking-[-0.02em]">
           <span aria-hidden="true" className="size-3 rounded-full bg-signal" />
