@@ -100,7 +100,6 @@ export function SkillSpace() {
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
-  const guidesRef = useRef<HTMLDivElement>(null);
   const wordRefs = useRef<(HTMLElement | null)[]>([]);
   const ruleRef = useRef<HTMLSpanElement>(null);
   const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -268,7 +267,6 @@ export function SkillSpace() {
     let raf = 0;
     let last = performance.now();
     let clock = 0;
-    let projecting = false;
     const box = new THREE.Vector4();
     const view = new THREE.Vector2();
     const anchor = new THREE.Vector4();
@@ -464,20 +462,12 @@ export function SkillSpace() {
           const rank = Math.abs(k - mid);
           el.style.opacity = String(THREE.MathUtils.clamp((d - 0.3 - rank * 0.045) / 0.05, 0, 1));
         });
-        if (!projecting) {
-          projecting = true;
-          guidesRef.current?.classList.add("projecting");
-        }
       } else {
         u.scanShape.value.set(0, 0, 0, 0);
         prevShape = null; // reset the shutter after a cut or a hidden frame
         if (panel) {
           panel.style.visibility = "hidden";
           panel.style.pointerEvents = "none";
-        }
-        if (projecting) {
-          projecting = false;
-          guidesRef.current?.classList.remove("projecting");
         }
       }
 
@@ -673,7 +663,7 @@ export function SkillSpace() {
       ref={sectionRef}
       id="skills"
       aria-labelledby="skills-title"
-      className="guide-frame relative scroll-mt-20 overflow-hidden bg-paper"
+      className="edge-frame relative scroll-mt-20 overflow-hidden bg-paper"
       style={
         {
           height: "clamp(680px, 100svh, 940px)",
@@ -682,25 +672,6 @@ export function SkillSpace() {
       }
     >
       <canvas ref={canvasRef} aria-hidden="true" className={`absolute inset-0 size-full cursor-grab touch-pan-y ${gl ? "" : "hidden"}`} />
-
-      <div
-        ref={guidesRef}
-        className="guides guides-section"
-        aria-hidden="true"
-        style={{ "--inner-left": "var(--inner)", "--inner-right": "var(--inner)" } as CSSProperties}
-      >
-        <i></i>
-        <i></i>
-        <i className="guide-left"></i>
-        <i className="guide-right"></i>
-        {(["left upper", "left lower", "right upper", "right lower"] as const).map((c) => (
-          <span key={c} className={`join ${c}`}>
-            <svg width="100%" height="100%">
-              <line x1="0" y1="100%" x2="100%" y2="0" />
-            </svg>
-          </span>
-        ))}
-      </div>
 
       {/* Labels are drawn over the scene and follow their nodes. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">

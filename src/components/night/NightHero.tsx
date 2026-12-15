@@ -856,7 +856,7 @@ export function NightHero() {
       id="top"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className="guide-frame relative h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
+      className="edge-frame relative h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
     >
       <canvas
         ref={canvasRef}
@@ -864,20 +864,6 @@ export function NightHero() {
         role="img"
         aria-label="A night scene: the letters HRWN09 built from glossy blocks on a wet floor in the rain. An orange A* hunter chases your cursor around them."
       />
-
-      <div className="guides" aria-hidden="true">
-        <i></i>
-        <i></i>
-        <i className="guide-left"></i>
-        <i className="guide-right"></i>
-        {(["left upper", "left lower", "right upper", "right lower"] as const).map((c) => (
-          <span key={c} className={`join ${c}`}>
-            <svg width="100%" height="100%">
-              <line x1="0" y1="100%" x2="100%" y2="0" />
-            </svg>
-          </span>
-        ))}
-      </div>
 
       {/* Top: navigation capsule and command bar capsule (both drawn as liquid glass). */}
       <nav aria-label="Main" className="absolute top-[max(28px,3vh)] left-[var(--edge)] z-10">
