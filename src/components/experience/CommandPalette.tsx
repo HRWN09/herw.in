@@ -56,9 +56,11 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(
     () => [
       { id: "top", group: "Go to", label: "The hunter", hint: "Back to the A* chase", keywords: "top home hero chase", Icon: Crosshair, run: () => go("top") },
+      { id: "about", group: "Go to", label: "About Herwin", hint: "Journey and résumé", keywords: "resume education", Icon: Briefcase, run: () => go("about") },
       { id: "work", group: "Go to", label: "Work", hint: "NeuroPath and VetDiagno", keywords: "projects neuropath vetdiagno", Icon: Briefcase, run: () => go("work") },
       { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => go("lab") },
       { id: "skills", group: "Go to", label: "Skills", hint: "The draggable skill graph", keywords: "about stack graph", Icon: Graph, run: () => go("skills") },
+      { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", Icon: GithubLogo, run: () => go("activity") },
       { id: "practice", group: "Go to", label: "DSA practice", hint: "Live LeetCode stats", keywords: "leetcode stats", Icon: ChartBar, run: () => go("practice") },
       { id: "contact", group: "Go to", label: "Contact", hint: "Email and socials", keywords: "hire email reach", Icon: EnvelopeSimple, run: () => go("contact") },
       {

@@ -1,3 +1,6 @@
+import { Journey } from "@/components/Journey";
+import { Activity } from "@/components/Activity";
+import { About } from "@/components/About";
 import { Nav } from "@/components/Nav";
 import { NightHero } from "@/components/night/NightHero";
 import { Projects } from "@/components/Projects";
@@ -21,10 +24,13 @@ export default function Home() {
       <ScrollPole />
       <main id="main">
         <NightHero />
+        <About />
+        <Journey />
         <Projects />
         <AlgoRace />
         <Skills />
         <Practice />
+        <Activity />
         <Contact />
       </main>
       <footer className="border-t border-grid">

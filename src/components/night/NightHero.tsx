@@ -7,7 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { ArrowUpRight, CloudRain, Command, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
 import { search, neighbors } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
-import { achievements, profile } from "@/content/site";
+import { achievements } from "@/content/site";
 import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
 import { LogoMark } from "@/components/Logo";
@@ -99,6 +99,9 @@ export function NightHero() {
   const caughtRef = useRef<HTMLSpanElement>(null);
   const escapeRef = useRef<HTMLSpanElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const [xray, setXray] = useState(false);
+  const scan = useRef(false);
+  const metrics = useRef<HTMLSpanElement>(null);
   const weatherRef = useRef<Weather>("rain");
   const flashRef = useRef(-1e9);
   const redrawRef = useRef<() => void>(() => {});
@@ -399,7 +402,10 @@ export function NightHero() {
       if (target < 0) return;
       const from = nearestFree(idx(Math.round(hx), Math.round(hz)));
       const res = search({ cols, rows, walls: blocked, start: from, goal: nearestFree(target) }, "astar");
-      const n = Math.min(res.order.length, 520);
+      if (scan.current && metrics.current) {
+        metrics.current.textContent = res.order.length + " explored · " + Math.max(0, res.path.length - 1) + " steps";
+      }
+      const n = scan.current ? res.order.length : Math.min(res.order.length, 520);
       for (let k = 0; k < n; k++) visitedAt[res.order[k]] = now;
       path = res.path;
       pathIdx = 1;
@@ -653,7 +659,9 @@ export function NightHero() {
       } else ring.visible = false;
       pathLine.visible = target >= 0 && path.length > 1 && pathIdx < path.length;
 
-      // Visited cells glow pen blue and fade.
+      // X-ray separates the current search from its fading trail.
+      pathLine.material.opacity = scan.current ? 1 : 0.8;
+      pathLine.material.gapSize = scan.current ? 0 : 0.1;
       if (tiles) {
         let dirty = false;
         for (let i = 0; i < visitedAt.length; i++) {
@@ -664,7 +672,7 @@ export function NightHero() {
           if (a <= 0) {
             visitedAt[i] = 0;
             tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
-          } else tiles.setColorAt(i, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a));
+          } else tiles.setColorAt(i, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a).multiplyScalar(scan.current && t === lastPlan ? 6 : 1));
         }
         if (dirty && tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
       }
@@ -831,7 +839,7 @@ export function NightHero() {
   useEffect(() => {
     weatherRef.current = weather;
     redrawRef.current();
-  }, [weather]);
+  }, [weather, xray]);
 
   const pickWeather = (id: Weather) => {
     if (id === weather) return;
@@ -875,6 +883,7 @@ export function NightHero() {
           </a>
           {[
             { href: "#top", label: "Hunter", active: true },
+            { href: "#about", label: "About" },
             { href: "#work", label: "Work" },
             { href: "#lab", label: "Lab" },
             { href: "#contact", label: "Contact" },
@@ -883,7 +892,7 @@ export function NightHero() {
               key={l.href}
               href={l.href}
               aria-current={l.active ? "location" : undefined}
-              className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors max-sm:px-3 max-sm:text-sm ${
+              className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors max-md:px-2 max-sm:text-sm ${
                 l.active ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
               } max-sm:hidden`}
             >
@@ -931,10 +940,19 @@ export function NightHero() {
           find you.
         </h1>
         <p className="mt-4 max-w-[30rem] text-base leading-relaxed text-white/75 sm:text-lg">
-          {profile.shortName} builds search algorithms, ML models and the apps around them.{" "}
+          I’m Herwin Ian Quadras. I build search algorithms and ML apps.{" "}
           <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>
           <span className="sm:hidden">Tap the floor to send the hunter.</span>
         </p>
+        <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <button hidden={!gl} type="button" className="glass rounded-full px-4 py-2 font-semibold aria-pressed:text-pen-ink min-h-11"
+            aria-pressed={xray} onClick={() => {
+              scan.current = !scan.current;
+              setXray(scan.current);
+            }}>A* X-ray {xray ? "on" : "off"}</button>
+          <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink">Tap the floor</span>
+          <a hidden={xray} href="#about" className="underline underline-offset-4">About & résumé</a>
+        </div>
         <p ref={statusRef} aria-live="polite" className="sr-only" />
       </div>
 
@@ -963,7 +981,7 @@ export function NightHero() {
                 }`}
               >
                 <x.Icon size={16} weight={on ? "fill" : "regular"} aria-hidden="true" />
-                <span className={on ? "" : "max-[400px]:sr-only"}>{x.label}</span>
+                <span className={on ? "" : "max-[445px]:sr-only"}>{x.label}</span>
               </button>
             );
           })}
@@ -975,14 +993,14 @@ export function NightHero() {
           ref={(el) => void (controlRefs.current[3] = el)}
           type="button"
           onClick={() => {
-            document.getElementById("lab")?.scrollIntoView({ behavior: "smooth" });
+            document.getElementById("lab")?.scrollIntoView();
             window.setTimeout(() => emit("race"), 600);
           }}
           aria-label="Race the algorithms"
-          className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-sm:text-base ${capsule}`}
+          className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-[360px]:pl-1.5 max-sm:text-base ${capsule}`}
         >
           <span className="max-sm:hidden">Race the algorithms</span>
-          <span className="sm:hidden">Race</span>
+          <span className="max-[360px]:hidden sm:hidden">Race</span>
           <span className="grid size-11 place-items-center rounded-full bg-white text-[#0b0f14]">
             <ArrowUpRight size={20} aria-hidden="true" />
           </span>

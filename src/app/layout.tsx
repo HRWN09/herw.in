@@ -17,8 +17,8 @@ const lexendPeta = Lexend_Peta({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://herw-in.vercel.app"),
-  title: "Hrwn09: you can run, my A* will find you",
+  metadataBase: new URL("https://www.herw.in"),
+  title: "Herwin Ian Quadras | AI & Data Science · HRWN09",
   description:
     "Hrwn09 builds search algorithms, ML models and the apps around them. Try to outrun the A* hunter.",
   openGraph: {

@@ -62,8 +62,9 @@ async function Stats() {
   if (!stats.ok) {
     return (
       <div className="chamfer border border-grid bg-sheet p-8">
-        <p className="text-lg">LeetCode isn&apos;t answering right now, so the live numbers can&apos;t load.</p>
-        <p className="mt-2 text-ink-soft">They usually come back within the hour.</p>
+        <p className="text-sm text-ink-soft">LeetCode · Saved snapshot from 18 Dec 2026</p>
+        <p className="mt-3 text-3xl font-semibold">117 problems solved</p>
+        <p className="mt-2 text-pen-ink">31 easy · 58 medium · 28 hard</p>
         <div className="mt-6">
           <ProfileLink />
         </div>
@@ -84,6 +85,11 @@ async function Stats() {
         <div>
           <p className="text-7xl font-bold tracking-[-0.04em] sm:text-8xl">{solved.all}</p>
           <p className="mt-2 text-ink-soft">problems solved on LeetCode</p>
+          <p className="mt-2 text-sm text-ink-soft">
+            Updated <time dateTime={stats.checked}>{new Date(stats.checked).toLocaleString("en-GB", {
+              dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+            })} UTC</time>
+          </p>
         </div>
         <div className="mt-10">
           <div className="flex h-2 gap-1" aria-hidden="true">
@@ -164,7 +170,7 @@ export function Practice() {
           DSA practice
         </h2>
         <p className="mt-4 max-w-[55ch] text-lg leading-relaxed text-ink-soft">
-          Working through the core patterns in Python. These numbers come live from LeetCode.
+          Working through the core patterns in Python. Follow my progress on LeetCode.
         </p>
         <div className="mt-12">
           <Suspense fallback={<StatsSkeleton />}>

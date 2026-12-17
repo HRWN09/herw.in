@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 
 const STOPS = [
   { id: "top", label: "Hunter" },
+  { id: "about", label: "About" },
   { id: "work", label: "Work" },
   { id: "lab", label: "Lab" },
   { id: "skills", label: "Skills" },
   { id: "practice", label: "Practice" },
+  { id: "activity", label: "GitHub activity" },
   { id: "contact", label: "Contact" },
 ];
 

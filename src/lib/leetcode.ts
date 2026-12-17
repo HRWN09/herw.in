@@ -5,6 +5,7 @@ export type HeatCell = { date: string; count: number } | null;
 export type LeetCodeStats =
   | {
       ok: true;
+      checked: string;
       solved: { all: number; easy: number; medium: number; hard: number };
       activeDays: number;
       submissionsLastYear: number;
@@ -46,7 +47,7 @@ export async function getLeetCodeStats(username: string): Promise<LeetCodeStats>
 
     const json = await res.json();
     const user = json?.data?.matchedUser;
-    if (!user) return { ok: false };
+    if (!user?.userCalendar?.submissionCalendar) return { ok: false };
 
     const byDifficulty = Object.fromEntries(
       (user.submitStatsGlobal?.acSubmissionNum ?? []).map(
@@ -54,12 +55,18 @@ export async function getLeetCodeStats(username: string): Promise<LeetCodeStats>
       ),
     ) as Record<string, number>;
 
+    if (!["All", "Easy", "Medium", "Hard"].every(k => Number.isInteger(byDifficulty[k]) && byDifficulty[k] >= 0) ||
+        byDifficulty.All !== byDifficulty.Easy + byDifficulty.Medium + byDifficulty.Hard) {
+      return { ok: false };
+    }
+
     const calendar: Record<string, number> = JSON.parse(
       user.userCalendar?.submissionCalendar || "{}",
     );
     // LeetCode keys are unix seconds at UTC midnight.
     const counts = new Map<number, number>();
     for (const [secs, n] of Object.entries(calendar)) {
+      if (!Number.isFinite(Number(secs)) || !Number.isInteger(n) || n < 0) return { ok: false };
       counts.set(Math.floor((Number(secs) * 1000) / DAY), n);
     }
 
@@ -89,6 +96,7 @@ export async function getLeetCodeStats(username: string): Promise<LeetCodeStats>
 
     return {
       ok: true,
+      checked: now.toISOString(),
       solved: {
         all: byDifficulty.All ?? 0,
         easy: byDifficulty.Easy ?? 0,

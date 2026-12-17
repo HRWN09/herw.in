@@ -111,6 +111,9 @@ function RaceSummary({
 
 export function AlgoRace() {
   const { unlock, play } = useExperience();
+  const [density, setDensity] = useState(0.28);
+  const [pick, setPick] = useState("");
+  const speed = useRef(1);
   const [seed, setSeed] = useState(20261205);
   const gridRef = useRef<Grid>(makeGrid(COLS, ROWS, 20261205));
   const resultsRef = useRef<Record<Algo, SearchResult> | null>(null);
@@ -157,7 +160,7 @@ export function AlgoRace() {
   // New maze whenever the seed changes.
   useEffect(() => {
     cancelAnimationFrame(rafRef.current);
-    gridRef.current = makeGrid(COLS, ROWS, seed);
+    gridRef.current = makeGrid(COLS, ROWS, seed, density);
     const res = {} as Record<Algo, SearchResult>;
     for (const { id } of ALGOS) res[id] = search(gridRef.current, id);
     resultsRef.current = res;
@@ -165,18 +168,20 @@ export function AlgoRace() {
     // Reset the UI for the new maze.
     setYourPath([gridRef.current.start]);
     setVerdict("");
+    setPick("");
     setStandings(null);
     setRacing(false);
     drawAllStill(false);
     drawYou();
-  }, [seed, drawAllStill, drawYou]);
+  }, [seed, density, drawAllStill, drawYou]);
 
   useEffect(() => {
     const ro = new ResizeObserver(() => {
       drawAllStill(standings !== null);
       drawYou();
     });
-    if (sectionRef.current) ro.observe(sectionRef.current);
+    if (youRef.current?.parentElement) ro.observe(youRef.current.parentElement);
+    if (boardRefs.current.astar?.parentElement) ro.observe(boardRefs.current.astar.parentElement);
     return () => ro.disconnect();
   }, [drawAllStill, drawYou, standings]);
 
@@ -210,7 +215,7 @@ export function AlgoRace() {
     const c = colors();
     const g = gridRef.current;
     const t0 = performance.now();
-    const perMs = 0.09; // expansions per millisecond, the same for every algorithm
+    const perMs = 0.09 * speed.current; // expansions per millisecond, the same for every algorithm
     const step = (t: number) => {
       const k = Math.floor((t - t0) * perMs);
       let allDone = true;
@@ -327,9 +332,31 @@ export function AlgoRace() {
             <ArrowsClockwise size={18} aria-hidden="true" />
             New maze
           </button>
+          <label className="lab-control">Walls
+            <select disabled={racing} value={density} onChange={e => setDensity(Number(e.target.value))}>
+              <option value="0.12">Sparse</option>
+              <option value="0.28">Classic</option>
+              <option value="0.36">Dense</option>
+            </select>
+          </label>
+          <label className="lab-control">Speed
+            <select disabled={racing} defaultValue="1" onChange={e => { speed.current = Number(e.target.value); }}>
+              <option value="0.5">½×</option><option value="1">1×</option><option value="3">3×</option>
+            </select>
+          </label>
+          <label className="lab-control">Your pick
+            <select disabled={racing || !!standings} value={pick} onChange={e => setPick(e.target.value)}>
+              <option value="">Predict winner</option>
+              {ALGOS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>
+          </label>
+          {standings && pick && <p className="w-full text-pen-ink" role="status">
+            {pick === standings[0].algo ? "Called it!" : "Winner: " + ALGOS.find(a => a.id === standings[0].algo)?.label}
+            {" · "}{standings[0].explored} cells explored. Try a new maze to predict again.
+          </p>}
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1.15fr]">
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           {/* Your turn */}
           <div>
             <h3 className="text-xl font-bold">Your turn</h3>
@@ -342,7 +369,7 @@ export function AlgoRace() {
                 tabIndex={0}
                 role="application"
                 aria-label={`Maze board. Your path has ${Math.max(0, yourPath.length - 1)} steps. Use the arrow keys to draw, Backspace to undo, Escape to clear.`}
-                className="block touch-none rounded-[10px]"
+                className="block max-w-full touch-none rounded-[10px]"
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId);
                   drawingRef.current = true;
@@ -355,6 +382,7 @@ export function AlgoRace() {
                   const c = cellFromEvent(e);
                   if (c >= 0) extendTo(c);
                 }}
+                onPointerCancel={() => (drawingRef.current = false)}
                 onPointerUp={() => (drawingRef.current = false)}
                 onKeyDown={onYouKey}
               />
@@ -385,7 +413,7 @@ export function AlgoRace() {
                       ref={(el) => {
                         boardRefs.current[id] = el;
                       }}
-                      className="block rounded-[8px]"
+                      className="block max-w-full rounded-[8px]"
                       role="img"
                       aria-label={`${name} searching the maze`}
                     />

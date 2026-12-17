@@ -1,3 +1,4 @@
+import { ResultPlot, VetWalkthrough } from "./ProjectDemos";
 import Image from "next/image";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { neuropath, vetdiagno, type ProjectLink } from "@/content/site";
@@ -31,33 +32,6 @@ function Links({ links }: { links: ProjectLink[] }) {
   );
 }
 
-/** The real NeuroPath result, plotted like a bar chart on graph paper. */
-function ResultPlot() {
-  const { title, note, bars } = neuropath.result;
-  const max = Math.max(...bars.map((b) => b.value));
-  return (
-    <figure className="graph-paper chamfer border border-grid p-6">
-      <figcaption className="font-bold">{title}</figcaption>
-      <ul className="mt-6 space-y-5">
-        {bars.map((b) => (
-          <li key={b.label}>
-            <div className="flex items-baseline justify-between gap-4">
-              <span className={b.highlight ? "font-semibold" : "text-ink-soft"}>{b.label}</span>
-              <span className={`text-lg font-bold ${b.highlight ? "text-pen-ink" : ""}`}>{b.value}</span>
-            </div>
-            <div
-              aria-hidden="true"
-              className={`mt-2 h-3 rounded-full ${b.highlight ? "bg-pen" : "bg-ink/25"}`}
-              style={{ width: `${(b.value / max) * 100}%` }}
-            />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-5 text-ink-soft">{note}</p>
-    </figure>
-  );
-}
-
 export function Projects() {
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-20 py-20 sm:py-28">
@@ -66,7 +40,7 @@ export function Projects() {
           Things I&apos;ve built
         </h2>
 
-        <article aria-labelledby="neuropath-title" className="mt-12">
+        <article id="neuropath" aria-labelledby="neuropath-title" className="scroll-mt-24 mt-12">
           <div className="overflow-hidden chamfer border border-grid bg-sheet">
             <Image
               src={neuropath.image}
@@ -100,7 +74,7 @@ export function Projects() {
           </div>
         </article>
 
-        <article aria-labelledby="vetdiagno-title" className="mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14">
+        <article id="vetdiagno" aria-labelledby="vetdiagno-title" className="scroll-mt-24 mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
             <h3 id="vetdiagno-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase">
               {vetdiagno.name}
@@ -127,6 +101,7 @@ export function Projects() {
             <div className="mt-8 space-y-6">
               <Stack items={vetdiagno.stack} />
               <Links links={vetdiagno.links} />
+              <VetWalkthrough />
             </div>
           </div>
           <div className="overflow-hidden chamfer border border-grid bg-sheet lg:col-span-7">

@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+.lab-control, .lab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  border: 1px solid var(--grid);
+  padding: .55rem .9rem;
+  border-radius: 2rem;
+  background: var(--sheet);
+  font-size: .9rem;
+  min-height: 44px;
+}
+.lab-control select { color: var(--pen-ink); background: var(--sheet); }
+.lab-chip:hover { border-color: var(--pen); }
+.lab-chip[aria-pressed=true] { background: var(--pen); color: var(--paper); }
+@media print {
+  body:has(.cv) { background: white; color: black; }
+  .cv, .cv * { color: black !important; }
+  body:has(.cv) :is(main > :not(.cv), body > :not(main):not(:has(.cv)), .cv nav) { display: none !important; }
+  body:has(.cv), html:has(.cv) { overflow: visible !important; height: auto !important; }
+  .cv { background: white; border: none; }
+  body:has(.cv) { min-height: 0 !important; color-scheme: light; }
+  .cv article { break-inside: avoid; }
+  .cv > div { display: block; padding: 0; }
+  .cv > div > div { margin-bottom: 1rem; }
+  .cv > div > div:has(nav) { display: none; }
+  .cv h2 { font-size: 20pt; }
+  .cv { font-size: 11pt; line-height: 1.4; }
+}
+
 /*
   "Seek" design tokens. The world is graph paper and pen ink.
   pen    = the algorithm: searches, paths, visited cells
