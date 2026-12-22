@@ -118,12 +118,12 @@ export function createCard(canvas: HTMLCanvasElement, stage: HTMLElement, info: 
   backMesh.rotation.y = Math.PI;
   card.add(frontMesh, backMesh);
 
-  // The same walls of light as on the home page, running in the card's grooves.
+  // Walls of light, running in the card's grooves.
   const walls: Wall[] = [
     ...outlines(LETTERS).map((points, i): Wall => ({ points, level: 0.5, order: 0, dir: i % 2 ? 1 : -1, spacing: 15, halo: 0.8 })),
     ...RINGS.map(([d, notch], i): Wall => ({ points: boxWall(LETTER_BOX, d, notch), level: i % 2 ? 0.3 : 0.65, order: 0.2 + i * 0.2, dir: i % 2 ? -1 : 1, spacing: 24 + i * 5, halo: 0.9 })),
   ];
-  const wallGeo = buildWalls(walls, CELL * UNIT, false);
+  const wallGeo = buildWalls(walls, CELL * UNIT);
   const wallMat = wallMaterial(0.055);
   const light = new THREE.Mesh(wallGeo, wallMat);
   light.position.set((ORIGIN.x - W / 2) * UNIT, (H / 2 - ORIGIN.y) * UNIT, z + 0.002);

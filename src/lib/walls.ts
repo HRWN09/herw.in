@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-// The gold reward: walls drawn along grid lines, with light running around them.
-// Used on the home page's floor and, smaller, on the metal card. All positions are in grid cells.
+// The gold reward's light: walls that light runs around on the metal card, and the paths it takes
+// through the letters on the home page. All positions are in grid cells.
 
 export type Point = [number, number];
 export type Wall = {
@@ -10,7 +10,7 @@ export type Wall = {
   order: number; // 0 to 1: when it is drawn as the walls appear
   dir: 1 | -1;
   spacing: number; // cells between one light and the next
-  halo: number; // how far its light spreads over the floor
+  halo: number; // how far its light spreads
 };
 
 /** A wall around a box, `d` cells away, with its corners stepped in by `notch` cells. */
@@ -82,21 +82,16 @@ const vertexShader = /* glsl */ `
   attribute vec4 span, look;
   varying vec2 vSpot;
   varying vec4 vSpan, vLook;
-  varying float vFar;
   void main(){
     vSpot = spot; vSpan = span; vLook = look;
-    vec4 p = modelViewMatrix * vec4(position, 1.);
-    vFar = -p.z;
-    gl_Position = projectionMatrix * p;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
   }
 `;
 const fragmentShader = /* glsl */ `
-  uniform float clock, reveal, fog, strength, thick;
+  uniform float clock, reveal, thick;
   varying vec2 vSpot;    // along the wall, across it
   varying vec4 vSpan;    // this side's start and end, the wall's length, how many lights
   varying vec4 vLook;    // direction, level, order, halo
-  varying float vFar;
-  ${quietGlsl}
   void main(){
     float along = clamp(vSpot.x, vSpan.x, vSpan.y);
     float dist = length(vec2(vSpot.x - along, vSpot.y));
@@ -114,13 +109,12 @@ const fragmentShader = /* glsl */ `
     vec3 deep = vec3(.5, .22, .03), gold = vec3(1., .56, .12), hot = vec3(1., .8, .42);
     vec3 c = deep * vLook.y * (line + halo * .1);
     c += mix(gold, hot, light * light) * light * (line * 1.7 + halo * .3) * (.45 + .55 * vLook.y);
-    c *= strength * hush(.07) * exp(-fog * fog * vFar * vFar);
     gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
   }
 `;
 
-/** One mesh for all the walls. `flat` lays them on the floor; otherwise they face the viewer with y up. */
-export function buildWalls(walls: Wall[], unit: number, flat: boolean) {
+/** One mesh for all the walls, facing the viewer with y up. */
+export function buildWalls(walls: Wall[], unit: number) {
   const position: number[] = [];
   const spot: number[] = [];
   const span: number[] = [];
@@ -141,7 +135,7 @@ export function buildWalls(walls: Wall[], unit: number, flat: boolean) {
         const s = end ? long + w.halo : -w.halo;
         const x = (a[0] + ux * s - uy * side * w.halo) * unit;
         const y = (a[1] + uy * s + ux * side * w.halo) * unit;
-        position.push(x, flat ? 0 : -y, flat ? y : 0);
+        position.push(x, -y, 0);
         spot.push(s0 + s, side * w.halo);
         span.push(s0, s0 + long, total, lights);
         look.push(w.dir, w.level, w.order, w.halo);
@@ -159,11 +153,11 @@ export function buildWalls(walls: Wall[], unit: number, flat: boolean) {
   return geometry;
 }
 
-export function wallMaterial(thick: number, quiet = quietUniforms()) {
+export function wallMaterial(thick: number) {
   return new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { clock: { value: 0 }, reveal: { value: 0 }, fog: { value: 0 }, strength: { value: 1 }, thick: { value: thick }, ...quiet },
+    uniforms: { clock: { value: 0 }, reveal: { value: 0 }, thick: { value: thick } },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,

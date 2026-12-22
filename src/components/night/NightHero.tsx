@@ -10,7 +10,7 @@ import { ArrowUpRight, CloudRain, Scan, MoonStars, Snowflake, type Icon } from "
 import { launchPads, motion, tricks } from "@/lib/hunter";
 import { search } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
-import { boxWall, buildWalls, outlines, quietGlsl, quietUniforms, strokeSteps, wallMaterial, type Point, type Wall } from "@/lib/walls";
+import { quietGlsl, quietUniforms, strokeSteps, type Point } from "@/lib/walls";
 import { achievements } from "@/content/site";
 import { emitThere, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
@@ -30,8 +30,7 @@ const CELL = 0.5; // world units per grid cell
 const REPLAN_MS = 90;
 const FADE_MS = 700;
 
-// The reward for finding every secret: walls of light around the letters. Cells from the letters, and corner steps.
-const WALLS = [[2, 0], [3, 1], [6, 2], [7, 3], [11, 0], [12, 2], [17, 4], [18, 5], [25, 2], [26, 3], [35, 6], [36, 7], [48, 3], [49, 4]];
+// The reward for finding every secret: gold letters, and a gold glow rolling along the grid.
 const GOLD = {
   path: new THREE.Color("#fff0c2"),
   grid: new THREE.Color("#c98a2b"),
@@ -208,7 +207,7 @@ export function NightHero() {
     let introStart = 0;
     const fit = { frac: 0.62, lift: 0 };
     let dive = 0; // how far the page has scrolled past the hero
-    // 0 to 1 once every secret is found: the letters turn to gold and the walls light up around them.
+    // 0 to 1 once every secret is found: the letters turn to gold and the grid glows around them.
     let gold = 0;
     const goldNow = { value: 0 };
     const goldClock = { value: 0 };
@@ -222,7 +221,7 @@ export function NightHero() {
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = position.xz;");
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;\nuniform float goldNow, goldClock;\nuniform vec4 letterRect;\n" + quietGlsl)
-        // Lighter and darker bands roll outwards, so the whole grid breathes with the walls.
+        // Lighter and darker bands roll outwards, so the whole grid breathes.
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
@@ -274,15 +273,13 @@ export function NightHero() {
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-          // The light in the walls runs through the strokes of the letters too.
+          // Light runs through the strokes of the letters.
           float behind = fract(goldClock * .34 - vStroke.x / 20.) * 20.;
           float run = exp(-behind * .4) + smoothstep(19., 20., behind);
           float edge = smoothstep(.0, .35, turned) * (1. - smoothstep(.65, 1., turned));
           totalEmissiveRadiance += turned * (vColor.r * vec3(.1, .035, .003) + (.25 + .75 * vColor.r) * vec3(1.5, .62, .1) * run) + vec3(1., .75, .35) * edge * 1.6;`,
         );
     };
-    const wallMat = wallMaterial(0.05, quiet);
-    let walls: THREE.Mesh | null = null;
     let blocks: THREE.InstancedMesh | null = null;
     let tiles: THREE.InstancedMesh | null = null;
     const tileColor = new THREE.Color();
@@ -397,27 +394,6 @@ export function NightHero() {
         new Float32Array(cells.flatMap((c) => [steps.get(c.join())!, (c[0] - x0c) / (x1c - x0c)])), 2,
       ));
       letterRect.value.set(((x0c + x1c) / 2) * CELL, ((z0c + z1c) / 2) * CELL, ((x1c - x0c) / 2) * CELL, ((z1c - z0c) / 2) * CELL);
-      const plan: Wall[] = outlines(cells).map((points, i) => ({ points, level: 1, order: 0, dir: i % 2 ? 1 : -1, spacing: 15, halo: 1.3 }));
-      WALLS.forEach(([d, notch], i) =>
-        plan.push({
-          points: boxWall([x0c, z0c, x1c, z1c], d, notch),
-          level: (i % 2 ? 0.34 : 0.72) * Math.max(0.35, 1 - d / 60),
-          order: 0.1 + (0.9 * i) / WALLS.length,
-          dir: i % 2 ? -1 : 1,
-          spacing: 26 + (i % 3) * 7,
-          halo: 1,
-        }),
-      );
-      if (walls) {
-        scene.remove(walls);
-        walls.geometry.dispose();
-      }
-      walls = new THREE.Mesh(buildWalls(plan, CELL, true), wallMat);
-      walls.position.y = 0.014;
-      walls.frustumCulled = false;
-      walls.visible = false;
-      walls.renderOrder = 1;
-      scene.add(walls);
       scene.add(blocks);
 
       if (tiles) {
@@ -588,8 +564,6 @@ export function NightHero() {
     /** Everything the gold touches besides the letters. */
     function gild(amount: number) {
       goldNow.value = gold = amount;
-      wallMat.uniforms.reveal.value = amount;
-      if (walls) walls.visible = amount > 0;
       gridMat.color.lerpColors(ICE.grid, GOLD.grid, amount);
       gridMat.opacity = 0.35 + 0.2 * amount;
       blockMat.emissive.lerpColors(ICE.flash, GOLD.flash, amount);
@@ -890,12 +864,10 @@ export function NightHero() {
       rain += ((wx === "rain" ? 1 : 0) - rain) * ease;
       snow += ((wx === "snow" ? 1 : 0) - snow) * ease;
 
-      // Gold arrives once the letters are standing, and takes about three seconds to reach the last wall.
+      // Gold arrives once the letters are standing, and takes about three seconds.
       const want = goldRef.current ? 1 : 0;
       if (gold !== want) gild(still ? want : intro < 0.8 ? 0 : Math.min(want, gold + dt / 3.2));
-      else if (walls) walls.visible = gold > 0;
-      goldClock.value = wallMat.uniforms.clock.value = clock;
-      wallMat.uniforms.fog.value = (scene.fog as THREE.FogExp2).density;
+      goldClock.value = clock;
       if (pausedUntil && now >= pausedUntil) {
         respawn();
         pausedUntil = 0;
@@ -1203,8 +1175,6 @@ export function NightHero() {
       echo.geometry.dispose();
       echo.material.dispose();
       gridMat.dispose();
-      wallMat.dispose();
-      walls?.geometry.dispose();
       storm.dispose();
       rt.dispose();
       pmrem.dispose();
