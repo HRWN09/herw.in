@@ -13,7 +13,6 @@ const geist = Geist({
 const lexendPeta = Lexend_Peta({
   variable: "--font-lexend-peta",
   subsets: ["latin"],
-  weight: ["200", "300"],
 });
 
 export const metadata: Metadata = {

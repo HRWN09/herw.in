@@ -1,7 +1,10 @@
-import { ResultPlot, VetWalkthrough } from "./ProjectDemos";
+import { KadalCast } from "./kadal/KadalCast";
+import { VetWalkthrough } from "./ProjectDemos";
+import { SearchField } from "./SearchField";
 import Image from "next/image";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { neuropath, vetdiagno, type ProjectLink } from "@/content/site";
+import { Title } from "@/components/Title";
 
 function Stack({ items }: { items: string[] }) {
   return (
@@ -36,27 +39,32 @@ export function Projects() {
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-20 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="work-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
-          Things I&apos;ve built
-        </h2>
+        <Title id="work-title" lines={["Things I've built"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
+      </div>
 
-        <article id="neuropath" aria-labelledby="neuropath-title" className="scroll-mt-24 mt-12">
-          <div className="overflow-hidden chamfer border border-grid bg-sheet">
-            <Image
-              src={neuropath.image}
-              alt={neuropath.imageAlt}
-              placeholder="blur"
-              sizes="(min-width: 1152px) 1104px, 100vw"
-              className="h-auto w-full"
-            />
+      <KadalCast />
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <article id="neuropath" aria-labelledby="neuropath-title" className="mt-24 scroll-mt-24 sm:mt-32">
+          <h3 id="neuropath-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase sm:text-4xl">
+            {neuropath.name}
+          </h3>
+          <p className="mt-4 max-w-[58ch] text-lg leading-relaxed text-ink-soft">{neuropath.tagline}</p>
+          <div className="mt-10">
+            <SearchField />
           </div>
-          <div className="mt-10 grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h3 id="neuropath-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase">
-                {neuropath.name}
-              </h3>
-              <p className="mt-3 max-w-[58ch] text-lg leading-relaxed text-ink-soft">{neuropath.tagline}</p>
-              <ul className="mt-7 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <div className="mt-14 grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="overflow-hidden chamfer border border-grid bg-sheet lg:col-span-7">
+              <Image
+                src={neuropath.image}
+                alt={neuropath.imageAlt}
+                placeholder="blur"
+                sizes="(min-width: 1152px) 640px, 100vw"
+                className="h-auto w-full"
+              />
+            </div>
+            <div className="lg:col-span-5">
+              <ul className="space-y-4">
                 {neuropath.points.map((p) => (
                   <li key={p} className="border-l-2 border-pen pl-4 leading-relaxed">
                     {p}
@@ -68,15 +76,12 @@ export function Projects() {
                 <Links links={neuropath.links} />
               </div>
             </div>
-            <div className="lg:col-span-5 lg:self-start">
-              <ResultPlot />
-            </div>
           </div>
         </article>
 
         <article id="vetdiagno" aria-labelledby="vetdiagno-title" className="scroll-mt-24 mt-24 grid items-center gap-10 sm:mt-32 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
-            <h3 id="vetdiagno-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase">
+            <h3 id="vetdiagno-title" className="font-display text-2xl font-light tracking-[0.01em] uppercase sm:text-4xl">
               {vetdiagno.name}
             </h3>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">{vetdiagno.tagline}</p>

@@ -16,9 +16,11 @@ import {
   InstagramLogo,
   LinkedinLogo,
   MagnifyingGlass,
+  PawPrint,
   SpeakerHigh,
   SpeakerSlash,
   Trophy,
+  Waves,
   type Icon,
 } from "@phosphor-icons/react";
 import { profile } from "@/content/site";
@@ -57,7 +59,10 @@ export function CommandPalette() {
     () => [
       { id: "top", group: "Go to", label: "The hunter", hint: "Back to the A* chase", keywords: "top home hero chase", Icon: Crosshair, run: () => go("top") },
       { id: "about", group: "Go to", label: "About Herwin", hint: "Journey and résumé", keywords: "resume education", Icon: Briefcase, run: () => go("about") },
-      { id: "work", group: "Go to", label: "Work", hint: "NeuroPath and VetDiagno", keywords: "projects neuropath vetdiagno", Icon: Briefcase, run: () => go("work") },
+      { id: "work", group: "Go to", label: "Work", hint: "Everything I've built", keywords: "projects", Icon: Briefcase, run: () => go("work") },
+      { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, run: () => go("kadalcast") },
+      { id: "neuropath", group: "Go to", label: "NeuroPath", hint: "Teaching A* to search less", keywords: "project search heuristic ml", Icon: Graph, run: () => go("neuropath") },
+      { id: "vetdiagno", group: "Go to", label: "VetDiagno", hint: "Three models, one web app", keywords: "project animals ml", Icon: PawPrint, run: () => go("vetdiagno") },
       { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => go("lab") },
       { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse", Icon: Crosshair, run: () => go("reverse") },
       { id: "prize", group: "Go to", label: "After Dark", hint: "Neon city and player card", keywords: "prize reward score", Icon: Trophy, run: () => go("prize") },

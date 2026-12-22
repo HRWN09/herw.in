@@ -12,6 +12,7 @@ import { achievements } from "@/content/site";
 import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
 import { LogoMark } from "@/components/Logo";
+import { Title } from "@/components/Title";
 import { lensGlsl } from "./lens.glsl";
 import { waterGlsl } from "./water.glsl";
 
@@ -148,7 +149,7 @@ export function NightHero() {
 
     // ---------------------------------------------------------- 3D scene
     const scene = new THREE.Scene();
-    const bg = new THREE.Color("#141b25");
+    const bg = new THREE.Color("#10161f");
     scene.background = bg;
     scene.fog = new THREE.FogExp2(bg, 0.04);
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -157,7 +158,7 @@ export function NightHero() {
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
 
-    scene.add(new THREE.HemisphereLight("#7f93b3", "#0a0d12", 1.1));
+    scene.add(new THREE.HemisphereLight("#7f93b3", "#0a0d12", 0.8));
     const moon = new THREE.DirectionalLight("#c3d4ee", 2.8);
     moon.position.set(-9, 14, -6);
     moon.castShadow = true;
@@ -183,13 +184,19 @@ export function NightHero() {
     let letters = new Uint8Array(0);
     let pads: Int32Array = new Int32Array(0);
     let instance = new Int32Array(0);
+    // Every block's resting place, for the entrance: x, z, height, delay.
+    let rests = new Float32Array(0);
+    let intro = 0; // 0 to 1: the letters rise out of the floor as the hunter runs past
+    let introStart = 0;
+    const fit = { frac: 0.62, lift: 0 };
+    let dive = 0; // how far the page has scrolled past the hero
     const gridMat = new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 });
     // Only draw cells that still have an active search highlight.
     const trail = new Map<number, number>();
     const tileTransform = new THREE.Matrix4();
     let lastSearch = 0;
 
-    const floorMat = new THREE.MeshStandardMaterial({ color: "#0f141b", roughness: 0.55, metalness: 0.1, envMapIntensity: 0.06 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: "#0c1118", roughness: 0.72, metalness: 0.1, envMapIntensity: 0.06 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -197,11 +204,12 @@ export function NightHero() {
     let gridLines: THREE.LineSegments | null = null;
 
     const blockMat = new THREE.MeshPhysicalMaterial({
-      color: "#2b3442",
+      color: "#c4d6f4",
       roughness: 0.22,
       metalness: 0.35,
       clearcoat: 1,
       clearcoatRoughness: 0.07,
+      vertexColors: true,
       emissive: new THREE.Color("#6f9bff"),
       emissiveIntensity: 0,
     });
@@ -246,6 +254,8 @@ export function NightHero() {
     const idx = (x: number, z: number) => z * cols + x;
 
     // ---------------------------------------------------------- layout of the world
+    /** Height of a letter block, in cells. Nearly level, so the roofs read as clean strokes. */
+    const roofAt = (i: number) => 1.7 + (((i * 7919) % 13) / 13) * 0.34;
     let letterBox = new THREE.Box3();
     function buildWorld(portrait: boolean) {
       coreCols = portrait ? 34 : 72;
@@ -277,18 +287,31 @@ export function NightHero() {
         blocks.geometry.dispose();
       }
       const count = letters.reduce((a, b) => a + b, 0);
-      blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(CELL * 0.9, 1, CELL * 0.9, 1, 0.05), blockMat, count);
+      // Moonlit roofs over dark sides, so the letters stay readable from the camera's height.
+      const geo = new RoundedBoxGeometry(CELL * 0.94, 1, CELL * 0.94, 1, 0.045);
+      const normals = geo.getAttribute("normal");
+      const heights = geo.getAttribute("position");
+      const shade = new Float32Array(normals.count * 3);
+      for (let v = 0; v < normals.count; v++) {
+        const side = 0.05 + 0.2 * (heights.getY(v) + 0.5) ** 2;
+        shade.fill(side + (1 - side) * THREE.MathUtils.smoothstep(normals.getY(v), 0.3, 0.8), v * 3, v * 3 + 3);
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(shade, 3));
+      blocks = new THREE.InstancedMesh(geo, blockMat, count);
       blocks.castShadow = true;
       blocks.receiveShadow = true;
       const m = new THREE.Matrix4();
       letterBox = new THREE.Box3();
       let k = 0;
+      rests = new Float32Array(count * 4);
       for (let i = 0; i < letters.length; i++) {
         if (!letters[i]) continue;
         const p = toWorld(i);
-        const h = CELL * (1.5 + ((i * 7919) % 13) / 13); // small height variation
+        const h = CELL * roofAt(i);
         m.compose(new THREE.Vector3(p.x, h / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1));
         instance[i] = k;
+        const along = ((i % cols) - ext.l) / coreCols;
+        rests.set([p.x, p.z, h, along * 0.72 + (((i * 7919) % 17) / 17) * 0.28], k * 4);
         blocks.setMatrixAt(k++, m);
         letterBox.expandByPoint(p);
       }
@@ -447,18 +470,33 @@ export function NightHero() {
       if (!amount) changed.length = 0;
     }
 
+    /** The letters at `t` of their entrance. */
+    const riseMatrix = new THREE.Matrix4();
+    function rise(t: number) {
+      if (!blocks) return;
+      for (let k = 0; k < rests.length / 4; k++) {
+        const u = Math.min(1, Math.max(0, t * 2.1 - rests[k * 4 + 3] * 1.1));
+        const over = 1 + 2.1 * Math.pow(u - 1, 3) + 1.1 * Math.pow(u - 1, 2); // settles with a small overshoot
+        const tall = Math.max(0.002, rests[k * 4 + 2] * (u <= 0 ? 0 : over));
+        riseMatrix.makeScale(1, tall, 1).setPosition(rests[k * 4], tall / 2, rests[k * 4 + 1]);
+        blocks.setMatrixAt(k, riseMatrix);
+      }
+      blocks.instanceMatrix.needsUpdate = true;
+      moon.shadow.needsUpdate = true;
+    }
+
     let appliedNeon: boolean | undefined;
     function lightScene(enabled: boolean) {
       if (enabled === appliedNeon) return;
       appliedNeon = enabled;
-      bg.set(enabled ? "#0a0821" : "#141b25");
+      bg.set(enabled ? "#0a0821" : "#10161f");
       scene.fog?.color.copy(bg);
       moon.color.set(enabled ? "#e2eaff" : "#c3d4ee");
       gridMat.color.set(enabled ? "#6146a4" : "#2a3d5c");
       gridMat.opacity = enabled ? 0.16 : 0.35;
-      floorMat.color.set(enabled ? "#0c0922" : "#0f141b");
-      floorMat.roughness = enabled ? 0.75 : 0.55;
-      blockMat.color.set(enabled ? "#ffffff" : "#2b3442");
+      floorMat.color.set(enabled ? "#0c0922" : "#0c1118");
+      floorMat.roughness = enabled ? 0.75 : 0.72;
+      blockMat.color.set(enabled ? "#ffffff" : "#c4d6f4");
       blockMat.emissive.set(enabled ? "#5231c7" : "#6f9bff");
       // Tint the roofs from ice blue to pink, with darker sides for depth.
       // Bake the gradient only when switching theme or rebuilding the city.
@@ -588,9 +626,10 @@ export function NightHero() {
       const portrait = aspect < 0.9;
       const span = (letterBox.max.x - letterBox.min.x + CELL) / frac;
       const vFov = THREE.MathUtils.degToRad(camera.fov);
-      const dist = span / 2 / Math.tan(vFov / 2) / aspect;
+      const dist = (span / 2 / Math.tan(vFov / 2) / aspect) * (1 - 0.34 * dive);
       const center = letterBox.getCenter(new THREE.Vector3());
-      const pitch = THREE.MathUtils.degToRad(portrait ? 64 : 52);
+      // Scrolling on tips the camera down towards the floor and into the letters.
+      const pitch = THREE.MathUtils.degToRad((portrait ? 64 : 52) - 26 * dive);
       // Push the letters into the upper part of the frame; the copy sits below.
       const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6) + lift);
       camera.position.set(look.x, Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
@@ -626,8 +665,16 @@ export function NightHero() {
       const navBottom = controlRefs.current[0] ? controlRefs.current[0].getBoundingClientRect().bottom - c.top : 80;
       const floorY = copyTop - (portrait ? 20 : 32);
       const ceilY = navBottom + (portrait ? 18 : 40);
+      const was = dive;
+      dive = 0;
+      settle(base, floorY, ceilY);
+      dive = was;
+      if (dive) placeCamera(fit.frac, fit.lift);
+    }
+    function settle(base: number, floorY: number, ceilY: number) {
       for (let frac = base; frac >= 0.36; frac -= 0.02) {
         placeCamera(frac, 0);
+        Object.assign(fit, { frac, lift: 0 });
         if (letterSpan().bottom <= floorY) return;
         // Lift until the top meets the ceiling (lifting moves the letters up the screen).
         let lo = 0;
@@ -639,6 +686,7 @@ export function NightHero() {
           else lo = mid;
         }
         placeCamera(frac, lo);
+        Object.assign(fit, { frac, lift: lo });
         if (letterSpan().bottom <= floorY) return;
       }
     }
@@ -738,6 +786,20 @@ export function NightHero() {
         }
       }
       clock += dt;
+      const past = reduce.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / h));
+      if (Math.abs(past - dive) > 0.0015) {
+        dive = past;
+        placeCamera(fit.frac, fit.lift);
+      }
+      // Entrance: plays once, by the clock, so a slow first frame can't leave it half built.
+      if (intro < 1) {
+        if (reduce.matches) intro = 1;
+        else if (!still) {
+          introStart ||= now;
+          intro = Math.min(1, (now - introStart) / 2100);
+        }
+        rise(intro);
+      }
       contact.w += (pressTarget - contact.w) * (1 - Math.exp(-26 * dt));
 
       // Ease the weather.
@@ -751,7 +813,7 @@ export function NightHero() {
         respawn();
         pausedUntil = 0;
       }
-      if (!still && now >= pausedUntil) {
+      if (!still && now >= pausedUntil && intro === 1) {
         if (!trick && target >= 0 && now - lastPlan > REPLAN_MS) plan(now);
         const speed = 10 + Math.min(7, ((now - chaseStart) / 1000) * 0.7);
         // Advance through every intervening cell even when the browser
@@ -819,11 +881,17 @@ export function NightHero() {
 
       // Hunter, its light and the catch burst.
       pos.set((hx - cx0 + 0.5) * CELL, CELL * 0.5, (hz - cz0 + 0.5) * CELL);
+      if (intro < 1) {
+        // The hunter runs under the letters, which stand up behind it.
+        const u = 1 - Math.pow(1 - intro, 1.8);
+        pos.x = (ext.l - cx0) * CELL + u * (pos.x - (ext.l - cx0) * CELL);
+        pos.y += Math.abs(Math.sin(intro * 14)) * CELL * 1.2 * (1 - intro);
+      }
       echo.visible = false;
       if (trick) {
         const { kind, goal, progress } = trick;
         const { slide, lift, sink } = motion(kind, progress);
-        const roof = letters[goal] && kind !== 3 ? 1.5 + ((goal * 7919) % 13) / 13 : 0;
+        const roof = letters[goal] && kind !== 3 ? roofAt(goal) : 0;
         pos.x += (goal % cols - hx) * CELL * slide;
         pos.z += (Math.floor(goal / cols) - hz) * CELL * slide;
         pos.y += (lift + roof * slide) * CELL;
@@ -1154,16 +1222,13 @@ export function NightHero() {
 
       {/* The copy. Thin, wide type in the spirit of a field study. */}
       <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--edge)] z-10 max-w-[min(40rem,calc(100%-2*var(--edge)))]">
-        <h1
+        <Title
+          as="h1"
           id="hero-title"
-          className="font-display text-[1.75rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
-        >
-          You can run.
-          <br />
-          My A* will
-          <br />
-          find you.
-        </h1>
+          lines={["You can run.", "My A* will", "find you"]}
+          delay={0.9}
+          className="pointer-events-auto w-fit font-display text-[1.75rem] leading-[1.1] tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
+        />
         <p className="mt-4 max-w-[30rem] text-base leading-relaxed text-white/75 sm:text-lg">
           I’m Herwin Ian Quadras. I build search algorithms and ML apps.{" "}
           <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>

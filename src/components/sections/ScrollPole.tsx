@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 const STOPS = [
   { id: "top", label: "Hunter" },
   { id: "about", label: "About" },
-  { id: "work", label: "Work" },
+  { id: "work", label: "KadalCast" },
+  { id: "neuropath", label: "NeuroPath" },
+  { id: "vetdiagno", label: "VetDiagno" },
   { id: "lab", label: "Lab" },
   { id: "reverse", label: "Reverse Hunt" },
   { id: "skills", label: "Skills" },

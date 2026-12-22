@@ -25,6 +25,8 @@
   .cv > div { display: block; padding: 0; }
   .cv > div > div { margin-bottom: 1rem; }
   .cv > div > div:has(nav) { display: none; }
+  .cv [data-dot] { display: none; }
+  .cv [data-l] { font-weight: 500 !important; }
   .cv h2 { font-size: 20pt; }
   .cv { font-size: 11pt; line-height: 1.4; }
 }
@@ -312,3 +314,88 @@ body {
   html::-webkit-scrollbar { display: none; }
 }
 
+
+/*
+  KadalCast: a pinned 3D stage with the copy scrolling over it in ordinary flow.
+  Without WebGL, or with reduced motion, the stage is a still picture (or gone)
+  and the panels stack like any other text.
+*/
+.kadal { position: relative; display: grid; --pad: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem)); }
+.kadal-stage { position: relative; height: 70dvh; overflow: hidden; }
+.kadal-veil {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--paper) 92%, transparent) 18%, color-mix(in srgb, var(--paper) 55%, transparent) 36%, transparent 54%);
+}
+@media (max-width: 859px), (max-aspect-ratio: 1 / 1) {
+  .kadal-veil { background: linear-gradient(0deg, var(--paper) 30%, color-mix(in srgb, var(--paper) 80%, transparent) 46%, transparent 62%); }
+}
+.kadal[data-state="off"] .kadal-stage { display: none; }
+.kadal-panel { display: flex; align-items: center; padding: 3rem var(--pad); }
+.kadal-panel > div { position: relative; max-width: 34rem; }
+@media (max-width: 640px) { .kadal { --pad: 1rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .kadal:not([data-state="off"]) {
+    min-height: 620dvh;
+    > * { grid-area: 1 / 1; }
+    .kadal-stage { position: sticky; top: 0; height: 100dvh; align-self: start; }
+    .kadal-copy { position: relative; pointer-events: none; }
+    .kadal-copy a { pointer-events: auto; }
+    .kadal-panel { min-height: 100dvh; padding-block: 6rem 4rem; }
+    .kadal-open { align-items: flex-end; height: 130dvh; padding-bottom: 38dvh; }
+    .kadal-track > .kadal-panel { position: sticky; top: 0; }
+    .kadal-days { margin-top: 20dvh; height: 200dvh; }
+    .kadal-chart { min-height: 170dvh; }
+  }
+  @media (max-width: 859px), (max-aspect-ratio: 1 / 1) {
+    .kadal:not([data-state="off"]) {
+      .kadal-panel:not(.kadal-open) { align-items: flex-end; padding-bottom: 2rem; }
+      /* The last step is too much for one phone screen: the facts slide up over the pinned chart. */
+      .kadal-chart > .kadal-panel { position: static; display: block; padding: 0; }
+      .kadal-chart > .kadal-panel > div { max-width: none; }
+      .kadal-lead { position: sticky; top: 0; display: flex; min-height: 100dvh; flex-direction: column; justify-content: flex-end; padding: 0 var(--pad) 3rem; }
+      .kadal-facts { position: relative; margin-top: 45dvh; padding: 0.5rem var(--pad) 2rem; background: var(--paper); box-shadow: 0 -2rem 2rem var(--paper); }
+    }
+  }
+}
+
+/* Page colour behind the floating menu, so text scrolling under it doesn't clash. */
+.nav-fade::before {
+  content: ""; position: absolute; inset: 0 0 -1.5rem; z-index: -1;
+  background: linear-gradient(var(--paper) 10%, color-mix(in srgb, var(--paper) 70%, transparent) 55%, transparent);
+}
+
+/*
+  Journey: one clock drives the line, the dot and the nodes. Down the side on
+  phones, across the top on wider screens. --i is a stop's place in the list.
+*/
+.journey { --stops: 5; --run: 2.2s; --ease: cubic-bezier(0.45, 0.05, 0.3, 1); --goal: calc((var(--stops) - 1) / var(--stops) * 100%); }
+.journey-node {
+  position: absolute; z-index: 1; top: 0.35rem; left: 0; width: 0.75rem; height: 0.75rem;
+  border: 2px solid var(--signal); border-radius: 50%; background: var(--sheet);
+  transition: background-color 0.2s;
+}
+.journey a:is(:hover, :focus-visible) .journey-node { background: var(--signal); }
+.journey-line { position: absolute; top: 0.7rem; left: 0.3125rem; width: 2px; height: calc(var(--goal) - 0.2rem); background: var(--signal); opacity: 0.75; transform-origin: 0 0; }
+.journey-dot {
+  position: absolute; z-index: 2; left: -0.0625rem; top: calc(var(--goal) + 0.29rem); width: 0.875rem; height: 0.875rem;
+  border-radius: 50%; background: var(--signal); box-shadow: 0 0 1.1rem 0.1rem color-mix(in srgb, var(--signal) 70%, transparent);
+}
+@media (min-width: 48rem) {
+  .journey-node { top: -0.375rem; }
+  .journey-line { top: -1px; left: 0; width: var(--goal); height: 2px; }
+  .journey-dot { top: -0.4375rem; left: var(--goal); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey:not([data-run]) :is(.journey-line, .journey-dot) { opacity: 0; }
+  .journey[data-run] .journey-line { animation: journey-line var(--run) var(--ease) both; }
+  .journey[data-run] .journey-dot { animation: journey-dot var(--run) var(--ease) both; }
+  .journey:not([data-run]) .journey-node { border-color: var(--grid); }
+  .journey[data-run] .journey-node { animation: journey-node 0.5s ease-out calc(var(--run) * (0.08 + var(--i) * 0.19)) backwards; }
+}
+@keyframes journey-line { from { transform: scaleY(0); } }
+@keyframes journey-dot { from { top: 0.29rem; } }
+@keyframes journey-node { from { border-color: var(--grid); } 35% { border-color: var(--signal); background: var(--signal); transform: scale(1.7); } }
+@media (min-width: 48rem) {
+  @keyframes journey-line { from { transform: scaleX(0); } }
+  @keyframes journey-dot { from { left: 0; } }
+}

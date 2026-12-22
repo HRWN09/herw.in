@@ -1,29 +1,44 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 // Project months refer to public repository creation, not shipping dates.
 const milestones = [
   ["2024", "NMAM Institute", "Started my B.Tech in AI and Data Science.", "#about"],
-  ["Feb 2026", "VetDiagno", "Started VetDiagno to bring three ML models into one web app.", "#vetdiagno"],
-  ["Sep 2026", "NeuroPath", "Started NeuroPath to test whether A* could explore fewer states.", "#neuropath"],
+  ["Feb 2026", "VetDiagno", "Brought three ML models into one web app.", "#vetdiagno"],
+  ["Sep 2026", "NeuroPath", "Tested whether A* could explore fewer states.", "#neuropath"],
   ["Dec 2026", "herw.in", "Turned a pathfinding experiment into a playable portfolio.", "#lab"],
+  ["Dec 2026", "KadalCast", "Started forecasting heatwaves in the Arabian Sea.", "#kadalcast"],
 ];
 
+/** The timeline. The hunter travels it once and stops at the newest project. */
 export function Journey() {
+  const ref = useRef<HTMLOListElement>(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setRun(true), io.disconnect()), { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <section aria-labelledby="journey-title" className="border-b border-grid bg-sheet">
-      <div className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
-        <h2 id="journey-title" className="mb-6 font-mono text-sm uppercase tracking-widest text-signal-ink">
-          My journey
-        </h2>
-        <ol className="grid md:grid-cols-4">
-          {milestones.map(([date, title, story, href]) => (
-            <li key={title} className="relative ml-1 border-l border-grid last:border-transparent md:ml-0 md:border-t md:border-l-0">
-              <a href={href} className="group block pb-6 pl-6 md:pt-6 md:pr-6 md:pb-0 md:pl-0">
-                <span aria-hidden="true" className="absolute top-1 -left-1.5 size-3 rounded-full border-2 border-signal bg-sheet group-hover:bg-signal group-focus-visible:bg-signal md:-top-1.5 md:left-0" />
-                <span className="font-mono text-sm text-pen-ink">{date}</span>
-                <span className="mt-1 block text-xl font-semibold group-hover:underline">{title} <span aria-hidden="true" className="text-ink-soft">↗</span></span>
-                <span className="mt-1 block max-w-[35ch] text-ink-soft">{story}</span>
+    <section aria-label="My journey" className="border-b border-grid bg-sheet">
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <ol ref={ref} data-run={run || undefined} className="journey relative grid max-md:auto-rows-fr md:grid-cols-5">
+          {milestones.map(([date, title, story, href], i) => (
+            <li key={title} className="relative" style={{ "--i": i } as React.CSSProperties}>
+              <a href={href} className="group block pb-7 pl-7 md:pt-7 md:pr-6 md:pb-0 md:pl-0">
+                <span aria-hidden="true" className="journey-node" />
+                <span className="text-sm text-ink-soft">{date}</span>
+                <span className="mt-1 block text-xl font-semibold underline-offset-4 group-hover:underline">{title}</span>
+                <span className="mt-1 block max-w-[35ch] leading-relaxed text-ink-soft">{story}</span>
               </a>
             </li>
           ))}
+          <li aria-hidden="true" className="journey-line" />
+          <li aria-hidden="true" className="journey-dot" />
         </ol>
       </div>
     </section>

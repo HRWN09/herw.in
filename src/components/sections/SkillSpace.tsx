@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { skillGraph } from "@/content/site";
 import { useExperience } from "@/components/experience/Experience";
+import { Title } from "@/components/Title";
 import { scanCycle, scanBounds, scanExposure } from "@/components/night/scan";
 import { projectionGlsl } from "@/components/night/projection.glsl";
 
@@ -41,7 +42,7 @@ function layout(): Map<string, GNode> {
         const b = list[j];
         d.subVectors(b.p, a.p);
         const r2 = Math.max(0.05, d.lengthSq());
-        const hub = a.kind === "project" && b.kind === "project" ? 14 : 1;
+        const hub = a.kind === "project" && b.kind === "project" ? 34 : 1.7;
         d.multiplyScalar((0.9 * hub) / (r2 * Math.sqrt(r2)));
         a.v.sub(d);
         b.v.add(d);
@@ -51,7 +52,7 @@ function layout(): Map<string, GNode> {
       const b = nodes.get(sb)!;
       d.subVectors(b.p, a.p);
       const len = d.length();
-      d.multiplyScalar(((len - 1.6) * 0.06) / Math.max(len, 0.001));
+      d.multiplyScalar(((len - 2) * 0.06) / Math.max(len, 0.001));
       a.v.add(d);
       b.v.sub(d);
     }
@@ -267,6 +268,8 @@ export function SkillSpace() {
     let raf = 0;
     let last = performance.now();
     let clock = 0;
+    let labelSize: number[][] = [];
+    const shown = new Float32Array(order.length); // 1 while a label is on screen, so near ties do not flicker
     const box = new THREE.Vector4();
     const view = new THREE.Vector2();
     const anchor = new THREE.Vector4();
@@ -289,7 +292,7 @@ export function SkillSpace() {
       const narrow = w < 720;
       const cx = narrow ? 0.5 * w : 0.47 * w;
       const cy = narrow ? 0.53 * h : 0.54 * h;
-      const rpx = narrow ? Math.min(0.44 * w, 0.2 * h) : Math.min(0.38 * h, 0.3 * w);
+      const rpx = narrow ? Math.min(0.44 * w, 0.2 * h) : Math.min(0.44 * h, 0.32 * w);
       camera.aspect = w / h;
       const dist = (3.3 * (h / 2)) / (rpx * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
       camera.position.set(0, dist * 0.42, dist);
@@ -297,6 +300,7 @@ export function SkillSpace() {
       camera.setViewOffset(w, h, -(cx - w / 2), -(cy - h / 2), w, h);
       camera.updateProjectionMatrix();
       (scene.fog as THREE.FogExp2).density = 0.62 / dist;
+      labelSize = labelRefs.current.map((el) => (el ? [el.offsetWidth, el.offsetHeight] : [0, 0]));
       if (!running) frame(performance.now(), true);
     }
 
@@ -395,7 +399,9 @@ export function SkillSpace() {
       pp.needsUpdate = true;
       pulseGeo.setDrawRange(0, open ? mine.length : 0);
 
-      // Labels follow their nodes; nearer labels are brighter.
+      // Labels follow their nodes; nearer labels are brighter. Where two would overlap, the
+      // more important one stays: what is lit, then project names, then whatever is nearest.
+      const spots: { el: HTMLElement; i: number; rank: number; alpha: number; l: number; t: number; r: number; b: number }[] = [];
       order.forEach((n, i) => {
         const el = labelRefs.current[i];
         if (!el) return;
@@ -406,15 +412,31 @@ export function SkillSpace() {
           el.style.opacity = "0";
           return;
         }
-        const x = (v.x * 0.5 + 0.5) * w;
-        const y = (-v.y * 0.5 + 0.5) * h;
+        // Labels start where their block or light ends on screen.
+        const isProject = n.kind === "project";
+        const px = h / 2 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * depth);
+        const x = (v.x * 0.5 + 0.5) * w + (isProject ? 0 : px * (0.085 + 0.03 * n.degree) + 6);
+        const y = (-v.y * 0.5 + 0.5) * h + (isProject ? px * 0.52 : 0);
         const near = THREE.MathUtils.clamp(1 - (depth - camera.position.length() + 3) / 6, 0.25, 1);
         const lit = (open && (n.id === selId || selSkills.has(n.id))) || related(n.id);
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
         // Narrow screens: only project names and the lit skills, so labels don't pile up.
         const quiet = w < 720 && n.kind === "skill";
-        el.style.opacity = String(lit ? 1 : quiet ? 0 : hoverId || open ? near * 0.45 : near);
+        const alpha = lit ? 1 : quiet ? 0 : hoverId || open ? near * 0.45 : near;
+        const [lw, lh] = labelSize[i] ?? [0, 0];
+        const left = isProject ? x - lw / 2 : x;
+        const top = isProject ? y : y - 9;
+        const rank = (lit ? 4 : 0) + (isProject ? 2 : 0) + near + shown[i] * 0.15;
+        spots.push({ el, i, rank, alpha, l: left, t: top, r: left + lw, b: top + lh });
       });
+      spots.sort((a, b) => b.rank - a.rank);
+      const kept: typeof spots = [];
+      for (const s of spots) {
+        const clear = s.alpha > 0 && !kept.some((k) => s.l < k.r + 6 && s.r > k.l - 6 && s.t < k.b + 1 && s.b > k.t - 1);
+        if (clear) kept.push(s);
+        shown[s.i] = clear ? 1 : 0;
+        s.el.style.opacity = clear ? s.alpha.toFixed(2) : "0";
+      }
 
       // ------------------------------------------------ the scan
       const u = composite.uniforms;
@@ -681,10 +703,10 @@ export function SkillSpace() {
             <span
               key={id}
               ref={(el) => void (labelRefs.current[i] = el)}
-              className={`absolute top-0 left-0 whitespace-nowrap opacity-0 will-change-transform ${
+              className={`absolute top-0 left-0 whitespace-nowrap opacity-0 will-change-transform motion-safe:transition-opacity motion-safe:duration-200 ${
                 isProject
-                  ? "-translate-x-1/2 pt-7 font-display text-[11px] font-light tracking-[0.12em] text-ink uppercase sm:text-xs"
-                  : "pl-3 text-[12px] font-medium text-ink-soft sm:text-[13px]"
+                  ? "-translate-x-1/2 font-display text-[11px] font-light tracking-[0.12em] text-ink uppercase sm:text-xs"
+                  : "text-[12px] font-medium text-ink-soft sm:text-[13px]"
               }`}
               style={isProject ? undefined : { marginTop: "-0.55em" }}
             >
@@ -696,9 +718,7 @@ export function SkillSpace() {
 
       {/* Copy, aligned to the inner rail. */}
       <div className="pointer-events-none relative z-10 pt-24 pr-[var(--edge)] pl-[var(--inner)] sm:pt-28">
-        <h2 id="skills-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
-          What I work with
-        </h2>
+        <Title id="skills-title" lines={["What I work with"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
         <p className="mt-4 max-w-[38ch] text-base leading-relaxed text-ink-soft sm:text-lg">
           Each block is a project, and the lights around it are what it&apos;s built with.{" "}
           <span className="max-sm:hidden">Drag to turn it, pick a project to scan it.</span>
@@ -715,7 +735,7 @@ export function SkillSpace() {
           {PROJECTS.map((p) => (
             <li key={p.id} className="glass-panel chamfer p-4">
               <p className="font-display text-sm uppercase">{p.id}</p>
-              <p className="mt-1 text-sm text-ink-soft">{p.skills.join(" · ")}</p>
+              <p className="mt-1 text-sm text-ink-soft">{p.skills.join(", ")}</p>
             </li>
           ))}
         </ul>
@@ -735,7 +755,7 @@ export function SkillSpace() {
           aria-label="Scan a project"
           onFocus={() => (heldRef.current.focus = true)}
           onBlur={() => (heldRef.current.focus = false)}
-          className="glass absolute right-[var(--edge)] bottom-[max(28px,3vh)] z-10 flex h-12 items-center gap-1 rounded-full px-1.5 max-sm:left-[var(--edge)] max-sm:justify-between"
+          className="glass absolute right-[var(--edge)] bottom-[max(28px,3vh)] z-10 flex h-12 items-center gap-1 rounded-full px-1.5 max-sm:left-[var(--edge)] max-sm:justify-between max-sm:gap-0 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
         >
           {PROJECTS.map((p, i) => (
             <button
@@ -746,7 +766,7 @@ export function SkillSpace() {
                 pickRef.current(i);
                 play("tick");
               }}
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap motion-safe:transition-colors max-sm:px-2.5 max-sm:text-[13px] ${
+              className={`rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap motion-safe:transition-colors max-sm:px-2 max-sm:text-xs ${
                 i === sel ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"
               }`}
             >

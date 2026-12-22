@@ -48,7 +48,7 @@ export function Nav() {
   return (
     <header
       inert={inHero}
-      className={`pointer-events-none fixed inset-x-0 top-0 z-40 motion-safe:transition-[transform,opacity] motion-safe:duration-300 ${
+      className={`nav-fade pointer-events-none fixed inset-x-0 top-0 z-40 motion-safe:transition-[transform,opacity] motion-safe:duration-300 ${
         inHero ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
       }`}
     >

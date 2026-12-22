@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { advance, cols, initial, limit, route, rows, walls } from "@/lib/reverse";
 import { useExperience } from "./experience/Experience";
 import { Prize } from "./Prize";
+import { Title } from "@/components/Title";
 
 const dirs: Record<string, number> = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 };
 const map = Array.from(walls, (wall, i) => wall ? (
@@ -53,8 +54,7 @@ export function ReverseHunt() {
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="font-mono text-sm uppercase tracking-widest text-signal-ink">Side quest / 01</p>
-            <h2 id="reverse-title" className="mt-4 font-display text-3xl font-light uppercase sm:text-5xl">Reverse hunt</h2>
+            <Title id="reverse-title" lines={["Reverse hunt"]} className="font-display text-3xl uppercase sm:text-5xl" />
             <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
               You’re the <strong className="text-[#ff946c]">orange dot</strong>. Catch the <strong className="text-cyan-300">cyan diamond</strong> in {limit} steps. It dodges every second move.
             </p>

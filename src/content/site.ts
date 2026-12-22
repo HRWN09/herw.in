@@ -21,9 +21,10 @@ export const profile = {
 // The skill graph: projects are hubs, skills attach to the projects that used them.
 export const skillGraph = {
   projects: [
+    { id: "KadalCast", line: "Heatwave forecasts for the sea", skills: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"] },
     { id: "NeuroPath", line: "Learned A* for attack paths", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
     { id: "VetDiagno", line: "Disease prediction for animals", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
-    { id: "herw.in", line: "This site, rain and all", skills: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Vercel"] },
+    { id: "herw.in", line: "This site, rain and all", skills: ["Next.js", "React", "TypeScript", "Three.js", "Tailwind CSS"] },
     { id: "DSA practice", line: "LeetCode in three languages", skills: ["Python", "C++", "Java"] },
   ],
 };
@@ -40,6 +41,35 @@ export const achievements = [
 export type AchievementId = (typeof achievements)[number]["id"];
 
 export type ProjectLink = { label: string; href: string };
+
+export const kadalcast = {
+  name: "KadalCast",
+  intro:
+    "Kadalu is the Kannada word for sea. KadalCast forecasts marine heatwaves in the Arabian Sea up to 28 days ahead, for the harbours along India's west coast that live off it.",
+  // Heatwave days per year on the Karnataka shelf, 1982 to 18 Dec 2026 (artifacts/analysis_summary.json).
+  firstYear: 1982,
+  days: [
+    27.3, 8.8, 7.4, 3.9, 2.8, 54.6, 9.9, 1.6, 4.4, 5.5, 2.7, 0.6, 0.2, 10.2, 15.8, 42.3, 86.3, 13.2, 3.3, 18, 30, 48,
+    16.6, 13.5, 17.7, 18.1, 33.9, 18.8, 91.1, 15.1, 15.1, 7.7, 50.2, 113.9, 110.5, 48.6, 39.9, 80.1, 135.6, 116.2,
+    53.6, 220, 248.8, 126.9, 261.6,
+  ],
+  facts: [
+    { title: "It beats the benchmarks", body: "Two weeks out it scores 0.44 on Brier skill, on years it never trained on. LightGBM scores 0.30." },
+    { title: "It works on a weak signal", body: "The phone version is 10.6 KB, in Kannada and English, and opens with no network at all." },
+    { title: "It runs itself", body: "Every day it pulls new NOAA satellite data, makes a forecast and commits it to GitHub." },
+  ],
+  stack: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"],
+  links: [{ label: "Code on GitHub", href: "https://github.com/HRWN09/kadalcast" }] as ProjectLink[],
+  // Karnataka shelf forecast issued 20 Dec 2026; used when GitHub can't be reached.
+  snapshot: {
+    issued: "2026-12-20",
+    dates: Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10)),
+    chance: [
+      0.905, 0.883, 0.863, 0.846, 0.827, 0.811, 0.799, 0.787, 0.773, 0.765, 0.757, 0.751, 0.742, 0.737, 0.731, 0.727,
+      0.725, 0.722, 0.718, 0.714, 0.709, 0.704, 0.699, 0.694, 0.688, 0.683, 0.681, 0.677,
+    ],
+  },
+};
 
 export const neuropath = {
   name: "NeuroPath",

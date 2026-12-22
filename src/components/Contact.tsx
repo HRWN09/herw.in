@@ -1,6 +1,7 @@
 import { ArrowUpRight, Code, GithubLogo, InstagramLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 import { profile } from "@/content/site";
 import { CopyEmail } from "./experience/CopyEmail";
+import { Title } from "@/components/Title";
 
 export function Contact() {
   const socials = [
@@ -13,9 +14,7 @@ export function Contact() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-20 border-t border-grid py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="contact-title" className="font-display text-4xl leading-[1.05] font-extralight tracking-[0.01em] uppercase sm:text-7xl">
-          Your move
-        </h2>
+        <Title id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
         <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
           Looking for a hackathon teammate, want to talk about a project, or have a problem worth searching? Here&apos;s
           how to reach me.

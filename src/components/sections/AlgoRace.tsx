@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowsClockwise, FlagCheckered } from "@phosphor-icons/react";
 import { ALGOS, makeGrid, neighbors, search, type Algo, type Grid, type SearchResult } from "@/lib/pathfinding";
 import { useExperience, useSeekEvent } from "@/components/experience/Experience";
+import { Title } from "@/components/Title";
 
 const COLS = 23;
 const ROWS = 15;
@@ -306,9 +307,7 @@ export function AlgoRace() {
   return (
     <section id="lab" ref={sectionRef} aria-labelledby="lab-title" className="scroll-mt-20 border-y border-grid bg-sheet py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 id="lab-title" className="font-display text-[1.7rem] leading-[1.1] font-extralight tracking-[0.01em] uppercase sm:text-5xl">
-          Race the algorithms
-        </h2>
+        <Title id="lab-title" lines={["Race the algorithms"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
         <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-soft">
           Same maze, four ways to search it. They all expand cells at the same speed, so the one that
           explores the fewest cells finishes first.
