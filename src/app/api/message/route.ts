@@ -7,14 +7,19 @@ const MAX_TEXT = 1500;
 const EMAIL = /^[^\s@<>()[\]"',;:\\]+@[^\s@<>()[\]"',;:\\]+\.[^\s@<>()[\]"',;:\\]{2,}$/;
 const HOUR = 3_600_000;
 
-// Slows one person down. Each server keeps its own count, so this is a speed bump and not a wall.
+// Slows one person down, and everyone together, so a crowd of bots can't flood the inbox.
+// Each server keeps its own count, so this is a speed bump and not a wall.
 const recent = new Map<string, number[]>();
+let all: number[] = [];
 function tooMany(who: string) {
   const now = Date.now();
+  all = all.filter((t) => now - t < HOUR);
+  if (all.length >= 40) return true;
   const times = (recent.get(who) ?? []).filter((t) => now - t < HOUR);
   if (times.length >= 5) return true;
   if (recent.size > 1000) recent.clear();
   recent.set(who, [...times, now]);
+  all.push(now);
   return false;
 }
 
@@ -27,6 +32,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get("host")) return say(403, "wrong site");
 
+  if (Number(request.headers.get("content-length")) > 12_000) return say(413, "too long");
   const raw = await request.text();
   if (raw.length > 12_000) return say(413, "too long");
   let body: Record<string, unknown>;
