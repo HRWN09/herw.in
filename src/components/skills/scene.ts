@@ -8,7 +8,7 @@ import { skillGraph } from "@/content/site";
 // The projects float above as small models. The chosen one shines its beams down on its skills.
 
 const PROJECTS = skillGraph.projects;
-export const ACCENTS = ["#ff8a5c", "#8fb1ff", "#5fe0bd", "#e8ebef", "#c9a2ff"];
+export const ACCENTS = ["#ff8a5c", "#8fb1ff", "#5fe0bd", "#e8ebef"];
 export const SKILLS = (() => {
   const m = new Map<string, number[]>();
   PROJECTS.forEach((p, i) => p.skills.forEach((s) => m.set(s, [...(m.get(s) ?? []), i])));
@@ -30,7 +30,7 @@ function plan(narrow: boolean, wide = 1): Plan {
   const n = SKILLS.length;
   if (narrow) {
     const skills = SKILLS.map((_, i) => ({ x: centred(3)[i % 3] * 11, z: -15 + Math.floor(i / 3) * 8.4 }));
-    return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 2) * 7.6, 13, -19)), scale: 0.62 };
+    return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 1.5) * 9.4, 13, -19)), scale: 0.62 };
   }
   const back = Math.ceil(n / 2);
   const row = [centred(back), centred(n - back)];
@@ -39,7 +39,7 @@ function plan(narrow: boolean, wide = 1): Plan {
     // both rows bend gently round the projects
     return { x: o * 9 * wide, z: (i < back ? -7 : 6.5) + Math.abs(o) ** 2 * (i < back ? 0.34 : 0.2) };
   });
-  return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 2) * 15.5 * wide, 20 - Math.abs(i - 2) ** 2 * 0.5, -6 + Math.abs(i - 2) ** 2 * 0.8)), scale: 1 };
+  return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 1.5) * 19.5 * wide, 20 - Math.abs(i - 1.5) ** 2 * 0.7, -6 + Math.abs(i - 1.5) ** 2 * 1.1)), scale: 1 };
 }
 
 // ------------------------------------------------------------------ the project models, a few units across
@@ -78,33 +78,13 @@ const MODELS: Bit[][] = [
     const corner = (x % 7 === 0 && y % 7 === 0);
     return corner ? null : cube(x - 3.5, y - 3.2, dot ? 0.5 : route ? 0.35 : 0, dot ? "#ff6a3d" : route ? "#1a2230" : "#dfe5ec");
   }).filter((b): b is Bit => !!b),
-  // DSA practice: a binary tree
-  (() => {
-    const out: Bit[] = [];
-    const node = (x: number, y: number, c: string) => {
-      for (const dx of [-0.5, 0.5]) for (const dy of [-0.5, 0.5]) for (const dz of [-0.5, 0.5]) out.push(cube(x + dx, y + dy, dz, c));
-    };
-    const link = (x: number, y: number, tx: number, ty: number) => {
-      for (const t of [0.36, 0.52, 0.68]) out.push(cube(x + (tx - x) * t, y + (ty - y) * t, 0, "#6d5a94", 0.42));
-    };
-    node(0, 3.2, "#c9a2ff");
-    for (const a of [-1, 1]) {
-      link(0, 3.2, a * 2.9, 0.2);
-      node(a * 2.9, 0.2, "#a57cf0");
-      for (const b of [-1, 1]) {
-        link(a * 2.9, 0.2, a * 2.9 + b * 1.5, -2.8);
-        node(a * 2.9 + b * 1.5, -2.8, a === 1 && b === -1 ? "#ff6a3d" : "#7d5cc4");
-      }
-    }
-    return out;
-  })(),
 ];
 
 const vert = /* glsl */ `
 in vec3 aPos, aSize, aCol, aLit;
 in vec4 aState;                 // model (or -1), lit, lift, grown
-uniform vec4 icon[5];
-uniform vec2 pose[5];           // turn, on
+uniform vec4 icon[4];
+uniform vec2 pose[4];           // turn, on
 uniform float mirror;
 out vec3 vPos, vNormal2, vColor;
 out vec2 vFace;

@@ -1,0 +1,222 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowUpRight, Copy, EnvelopeSimple, GoogleLogo } from "@phosphor-icons/react";
+import { useExperience } from "@/components/experience/Experience";
+import { Title } from "@/components/Title";
+import { profile } from "@/content/site";
+import type { Phase } from "./scene";
+
+type Maze = { write: (t: string) => void; send: () => void; edit: () => void; post: () => void; dispose: () => void };
+type App = "Gmail" | "your mail app" | "copy";
+
+/** Write a note, and its letters become a maze the hunter has to cross to reach the envelope. */
+export function Messenger({ as }: { as: "h1" | "h2" }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const firstRef = useRef<HTMLAnchorElement>(null);
+  const againRef = useRef<HTMLButtonElement>(null);
+  const back = useRef(false); // returning to the box, so give it the keyboard
+  const maze = useRef<Maze | null>(null);
+  const [text, setText] = useState("");
+  const [phase, setPhase] = useState<Phase>("write");
+  const [app, setApp] = useState<App>("Gmail");
+  const [blocked, setBlocked] = useState(false);
+  const fieldId = useId(); // hidden pages stay mounted, so a fixed id could exist twice
+  const { play } = useExperience();
+  const live = useRef({ text, play });
+
+  useEffect(() => {
+    live.current = { text, play };
+  });
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    if (!section || !stage || !canvas) return;
+    let gone = false;
+    let seen = false;
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        import("./scene")
+          .then(({ createMaze }) => {
+            if (gone) return;
+            const room = () => {
+              const s = stage.getBoundingClientRect();
+              const r = roomRef.current!.getBoundingClientRect();
+              return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+            };
+            maze.current = createMaze(section, stage, canvas, { room, onPhase: setPhase, play: (s) => live.current.play(s) }, live.current.text);
+          })
+          .catch(() => {}); // the form works without the scene
+      },
+      { rootMargin: "60% 0px" },
+    );
+    near.observe(section);
+    const inView = new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.6 });
+    inView.observe(section);
+    // Just start typing: no need to click the box first.
+    const onKey = (e: KeyboardEvent) => {
+      const busy = document.activeElement && document.activeElement !== document.body;
+      if (!seen || busy || e.key.length !== 1 || e.key === "/" || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
+      fieldRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      gone = true;
+      near.disconnect();
+      inView.disconnect();
+      window.removeEventListener("keydown", onKey);
+      maze.current?.dispose();
+      maze.current = null;
+      setPhase("write");
+    };
+  }, []);
+
+  useEffect(() => {
+    // Each step swaps the buttons, so the keyboard has to be handed on.
+    if (phase === "ready") firstRef.current?.focus({ preventScroll: true });
+    if ((phase === "post" || phase === "thanks") && document.activeElement === document.body) againRef.current?.focus({ preventScroll: true });
+    if (phase === "write" && back.current) fieldRef.current?.focus({ preventScroll: true });
+    if (phase === "write") back.current = false;
+  }, [phase]);
+
+  const write = (next: string) => {
+    setText(next);
+    maze.current?.write(next);
+  };
+  const send = () => {
+    if (!text.trim() || phase !== "write") return;
+    if (maze.current) maze.current.send();
+    else setPhase("ready");
+  };
+  const posted = (to: App) => {
+    setApp(to);
+    if (maze.current) maze.current.post();
+    else setPhase("thanks");
+  };
+  const again = () => {
+    back.current = true;
+    setBlocked(false);
+    write("");
+    setPhase("write");
+  };
+  const change = () => {
+    back.current = true;
+    setBlocked(false);
+    maze.current?.edit();
+    setPhase("write");
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      play("copy");
+      posted("copy");
+    } catch {
+      setBlocked(true);
+    }
+  };
+
+  const subject = encodeURIComponent("Hello from herw.in");
+  const body = encodeURIComponent(text);
+  const to = encodeURIComponent(profile.email);
+  const writing = phase === "write" || phase === "run" || phase === "pack";
+  const choice = "glass inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold";
+
+  return (
+    <div ref={sectionRef} className="messenger">
+      <div ref={stageRef} aria-hidden="true" className="absolute inset-0">
+        <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+      </div>
+
+      <div className="page relative grid items-end gap-x-14 gap-y-4 lg:grid-cols-[1.25fr_1fr]">
+        <Title as={as} id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
+        <p className="max-w-[46ch] text-lg leading-relaxed text-ink-soft">
+          Write me something. Your letters become the maze, and my A* has to get through them to reach my inbox.
+        </p>
+      </div>
+
+      <div className="page relative flex-1">
+        <div ref={roomRef} className="absolute inset-y-4 right-[var(--page-r)] left-[var(--page-l)]" />
+      </div>
+
+      <div className="page relative">
+        {writing ? (
+          <form
+            className="messenger-bar glass-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <label htmlFor={fieldId} className="sr-only">
+              Your message to Herwin
+            </label>
+            <textarea
+              ref={fieldRef}
+              id={fieldId}
+              rows={1}
+              value={text}
+              readOnly={phase !== "write"}
+              maxLength={1500}
+              placeholder="Type here and watch the floor"
+              onChange={(e) => write(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
+              }}
+            />
+            <button type="submit" disabled={!text.trim() || phase !== "write"} className="glass-signal inline-flex min-h-12 shrink-0 items-center gap-3 rounded-full py-1.5 pr-1.5 pl-6 font-semibold">
+              {phase === "write" ? "Send the hunter" : "On its way"}
+              <span className="grid size-9 place-items-center rounded-full bg-white text-[#0b0f14]">
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </span>
+            </button>
+          </form>
+        ) : (
+          <div className="messenger-bar messenger-done glass-panel">
+            {phase === "ready" ? (
+              <>
+                <p className="text-lg font-semibold">{blocked ? "Copying is blocked here. Pick an app instead." : "All packed. What should post it?"}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a ref={firstRef} href={`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`} target="_blank" rel="noopener noreferrer" onClick={() => posted("Gmail")} className={choice}>
+                    <GoogleLogo size={18} weight="bold" aria-hidden="true" />
+                    Gmail
+                  </a>
+                  <a href={`mailto:${profile.email}?subject=${subject}&body=${body}`} onClick={() => posted("your mail app")} className={choice}>
+                    <EnvelopeSimple size={18} aria-hidden="true" />
+                    Mail app
+                  </a>
+                  <button type="button" onClick={copy} className={choice}>
+                    <Copy size={18} aria-hidden="true" />
+                    Copy it
+                  </button>
+                  <button type="button" onClick={change} className="min-h-12 px-3 font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+                    Change it
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-lg">
+                  <span className="font-semibold">Last step:</span> {app === "copy" ? `it's copied, so paste it into an email to ${profile.email}.` : `press send in ${app}, and it's on its way to me.`}
+                </p>
+                <button ref={againRef} type="button" onClick={again} className={choice}>
+                  Write another
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <p role="status" className="sr-only">
+          {phase === "run" ? "The hunter is crossing your message." : phase === "ready" ? "Your message is packed. Choose an app to send it." : ""}
+        </p>
+      </div>
+    </div>
+  );
+}

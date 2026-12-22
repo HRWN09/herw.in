@@ -10,7 +10,7 @@ const MOVED: Record<string, string> = {
   "#lab": "/lab",
   "#reverse": "/lab#reverse",
   "#prize": "/lab#prize",
-  "#practice": "/lab#practice",
+  "#practice": "/lab",
   "#activity": "/lab#activity",
 };
 

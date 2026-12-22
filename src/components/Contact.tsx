@@ -1,9 +1,9 @@
 import { ArrowUpRight, Code, GithubLogo, InstagramLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 import { profile } from "@/content/site";
 import { CopyEmail } from "./experience/CopyEmail";
-import { Title } from "@/components/Title";
+import { Messenger } from "./contact/Messenger";
 
-export function Contact() {
+export function Contact({ as = "h2" }: { as?: "h1" | "h2" }) {
   const socials = [
     { href: profile.linkedin, label: "LinkedIn", detail: "Work and experience", Icon: LinkedinLogo },
     { href: profile.instagram, label: "Instagram", detail: "The less serious side", Icon: InstagramLogo },
@@ -12,29 +12,14 @@ export function Contact() {
   ];
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-20 border-t border-grid py-20 sm:py-28">
-      <div className="page">
-        <Title id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
-        <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-          Looking for a hackathon teammate, want to talk about a project, or have a problem worth searching? Here&apos;s
-          how to reach me.
-        </p>
-
-        <div className="mt-10 chamfer border border-grid bg-sheet p-6 sm:p-8">
-          <p className="text-ink-soft">Email</p>
-          <p className="mt-1 text-2xl font-bold tracking-[-0.02em] break-all sm:text-4xl">{profile.email}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <CopyEmail />
-            <a
-              href={`mailto:${profile.email}`}
-              className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
-            >
-              Write an email
-            </a>
-          </div>
+    <section id="contact" aria-labelledby="contact-title" className="border-t border-grid">
+      <Messenger as={as} />
+      <div className="page pt-10 pb-20">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <p className="text-2xl font-semibold tracking-[-0.01em] break-all sm:text-3xl">{profile.email}</p>
+          <CopyEmail />
         </div>
-
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {socials.map(({ href, label, detail, Icon }) => (
             <li key={label}>
               <a

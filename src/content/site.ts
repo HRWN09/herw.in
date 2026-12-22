@@ -13,7 +13,7 @@ export const profile = {
   githubHandle: "HRWN09",
   leetcode: "https://leetcode.com/u/Hrwn09/",
   leetcodeHandle: "Hrwn09",
-  email: "HRWN.09@gmail.com",
+  email: "Hrwn.09@gmail.com",
   instagram: "https://www.instagram.com/herwin.__09/",
   linkedin: "https://www.linkedin.com/in/herwin-ian-quadras-7a248a371/",
 };
@@ -24,7 +24,8 @@ export const pages = [
   { href: "/kadalcast", label: "KadalCast", hint: "The sea, 28 days ahead" },
   { href: "/neuropath", label: "NeuroPath", hint: "Teaching A* where to look" },
   { href: "/vetdiagno", label: "VetDiagno", hint: "431 animals, three models" },
-  { href: "/lab", label: "Lab", hint: "Races, games and practice" },
+  { href: "/lab", label: "Lab", hint: "Races and games" },
+  { href: "/contact", label: "Say hi", hint: "Write me a note, A* delivers it" },
 ] as const;
 
 /** The timeline. Months are when each repository was created. */
@@ -33,8 +34,8 @@ export const milestones = [
     date: "2024",
     title: "NMAM Institute",
     story: "Started a B.Tech in AI and Data Science.",
-    points: ["At NMAM Institute of Technology until 2028", "117 LeetCode problems solved so far", "Practising trees, graphs and heaps"],
-    href: "/lab#practice",
+    points: ["At NMAM Institute of Technology until 2028", "117 LeetCode problems solved so far"],
+    href: "/#about",
   },
   {
     date: "Feb 2026",
@@ -73,7 +74,6 @@ export const skillGraph: { projects: { id: string; short?: string; line: string;
     { id: "NeuroPath", line: "Learned A* for attack paths", href: "/neuropath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
     { id: "VetDiagno", line: "Disease prediction for animals", href: "/vetdiagno", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
     { id: "herw.in", line: "This site, rain and all", href: "/lab", skills: ["Next.js", "React", "TypeScript", "Three.js", "Tailwind CSS"] },
-    { id: "DSA practice", short: "DSA", line: "LeetCode in three languages", href: "/lab#practice", skills: ["Python", "C++", "Java"] },
   ],
 };
 
@@ -195,8 +195,6 @@ export const vetdiagno = {
   stack: ["React", "TypeScript", "Flask", "scikit-learn", "Gemini API", "SQLite"],
   links: [{ label: "Code on GitHub", href: "https://github.com/HRWN09/VetDiagno" }] as ProjectLink[],
 };
-
-export const practiceFocus = ["Trees", "Graphs", "Heaps"];
 
 export const stack = [
   { group: "Languages", items: ["Python", "TypeScript", "JavaScript", "C++", "Java"] },

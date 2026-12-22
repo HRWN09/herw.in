@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  EnvelopeSimple,
   FlagCheckered,
   Graph,
   House,
@@ -18,6 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { achievements, pages } from "@/content/site";
 import { useExperience, useSeekEvent } from "@/components/experience/Experience";
+import { HunterFace } from "./HunterFace";
 import { LogoMark } from "./Logo";
 
 const ICONS: Record<string, Icon> = { "/": House, "/kadalcast": Waves, "/neuropath": Graph, "/vetdiagno": PawPrint, "/lab": FlagCheckered };
@@ -86,23 +86,17 @@ export function SideRail() {
             style={{ transform: `translateY(${Math.max(0, active) * 100}%)`, opacity: active < 0 ? 0 : 1 }}
           />
           {pages.map((p) => {
-            const Glyph = ICONS[p.href];
+            const Glyph = ICONS[p.href] as Icon | undefined; // the contact page has the hunter instead
             const on = p.href === path;
             return (
               <li key={p.href} className="relative">
                 <Link href={p.href} aria-current={on ? "page" : undefined} className={`rail-item ${on ? "text-paper" : "text-ink-soft hover:text-ink"}`}>
-                  <Glyph size={22} weight={on ? "fill" : "regular"} aria-hidden="true" />
+                  {Glyph ? <Glyph size={22} weight={on ? "fill" : "regular"} aria-hidden="true" /> : <HunterFace />}
                   {p.label}
                 </Link>
               </li>
             );
           })}
-          <li>
-            <Link href="/#contact" className="rail-item text-ink-soft hover:text-ink">
-              <EnvelopeSimple size={22} aria-hidden="true" />
-              Contact
-            </Link>
-          </li>
         </ul>
         <div className="mt-auto">
           <button type="button" onClick={() => setPaletteOpen(true)} className="rail-item text-ink-soft hover:text-ink" aria-label="Search and commands" title="Search (press /)">

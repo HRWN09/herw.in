@@ -125,7 +125,7 @@ export function SkillSpace() {
       )}
 
       <p className="page pt-6 pb-16 leading-relaxed text-ink-soft">
-        <span className="font-semibold text-ink">Next up:</span> Bayesian belief states for NeuroPath, more DSA in Python, and my first hackathon.
+        <span className="font-semibold text-ink">Next up:</span> Bayesian belief states for NeuroPath, and my first hackathon.
       </p>
     </section>
   );
