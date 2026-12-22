@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, CloudRain, Command, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
-import { search, neighbors } from "@/lib/pathfinding";
+import { ArrowUpRight, CloudRain, Command, Buildings, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
+import { launchPads, motion, tricks } from "@/lib/hunter";
+import { search } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
 import { achievements } from "@/content/site";
 import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
@@ -21,6 +22,7 @@ const WEATHER: { id: Weather; label: string; Icon: Icon }[] = [
   { id: "clear", label: "Clear", Icon: MoonStars },
 ];
 
+const CAPSULES = 6; // Nav, command, weather, race, X-ray and neon.
 const CELL = 0.5; // world units per grid cell
 const REPLAN_MS = 90;
 const FADE_MS = 700;
@@ -94,7 +96,7 @@ const compositeFrag = /* glsl */ `
 export function NightHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controlRefs = useRef<(HTMLElement | null)[]>([null, null, null, null]);
+  const controlRefs = useRef<(HTMLElement | null)[]>(Array(CAPSULES).fill(null));
   const copyRef = useRef<HTMLDivElement>(null);
   const caughtRef = useRef<HTMLSpanElement>(null);
   const escapeRef = useRef<HTMLSpanElement>(null);
@@ -103,16 +105,19 @@ export function NightHero() {
   const scan = useRef(false);
   const metrics = useRef<HTMLSpanElement>(null);
   const weatherRef = useRef<Weather>("rain");
+  const quip = useRef<HTMLDivElement>(null);
+  const neonRef = useRef(false);
   const flashRef = useRef(-1e9);
   const redrawRef = useRef<() => void>(() => {});
   const weatherBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const [weather, setWeather] = useState<Weather>("rain");
   const [gl, setGl] = useState(true);
-  const { unlock, play, unlocked, setPaletteOpen } = useExperience();
+  const { unlock, play, unlocked, setPaletteOpen, neon, setNeon } = useExperience();
   const unlockRef = useRef(unlock);
   const playRef = useRef(play);
 
   useEffect(() => {
+    neonRef.current = neon;
     unlockRef.current = unlock;
     playRef.current = play;
     weatherRef.current = weather;
@@ -129,7 +134,7 @@ export function NightHero() {
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     } catch {
       // No WebGL: the controls fall back to translucent CSS glass.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -156,6 +161,7 @@ export function NightHero() {
     const moon = new THREE.DirectionalLight("#c3d4ee", 2.8);
     moon.position.set(-9, 14, -6);
     moon.castShadow = true;
+    moon.shadow.autoUpdate = false;
     moon.shadow.mapSize.set(1024, 1024);
     moon.shadow.camera.left = -18;
     moon.shadow.camera.right = 18;
@@ -175,8 +181,13 @@ export function NightHero() {
     let coreRows = 44;
     let ext = { l: 0, r: 0, t: 0, b: 0 };
     let letters = new Uint8Array(0);
-    let blocked = new Uint8Array(0);
-    let visitedAt = new Float64Array(0);
+    let pads: Int32Array = new Int32Array(0);
+    let instance = new Int32Array(0);
+    const gridMat = new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 });
+    // Only draw cells that still have an active search highlight.
+    const trail = new Map<number, number>();
+    const tileTransform = new THREE.Matrix4();
+    let lastSearch = 0;
 
     const floorMat = new THREE.MeshStandardMaterial({ color: "#0f141b", roughness: 0.55, metalness: 0.1, envMapIntensity: 0.06 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), floorMat);
@@ -221,6 +232,9 @@ export function NightHero() {
     const pathGeo = new THREE.BufferGeometry();
     pathGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(MAX_PATH * 3), 3));
     pathGeo.setDrawRange(0, 0);
+    pathGeo.setAttribute("lineDistance", new THREE.Float32BufferAttribute(
+      Float32Array.from({ length: MAX_PATH }, (_, i) => i * CELL), 1,
+    ));
     const pathLine = new THREE.Line(
       pathGeo,
       new THREE.LineDashedMaterial({ color: "#8fb1ff", dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.8 }),
@@ -241,21 +255,29 @@ export function NightHero() {
       cx0 = ext.l + coreCols / 2;
       cz0 = ext.t + coreRows / 2;
       letters = new Uint8Array(cols * rows);
-      blocked = new Uint8Array(cols * rows);
-      visitedAt = new Float64Array(cols * rows);
+      instance = new Int32Array(cols * rows).fill(-1);
+      trail.clear();
+      moon.shadow.needsUpdate = true;
       const lines = portrait ? ["HRW", "N09"] : ["HRWN09"];
       const top = portrait ? 10 : 9;
       lines.forEach((line, li) => {
         const ox = ext.l + Math.floor((coreCols - textWidth(line)) / 2);
-        for (const [gx, gy] of textCells(line, ox, ext.t + top + li * (GLYPH_H + 2))) letters[idx(gx, gy)] = blocked[idx(gx, gy)] = 1;
+        for (const [gx, gy] of textCells(line, ox, ext.t + top + li * (GLYPH_H + 2))) letters[idx(gx, gy)] = 1;
       });
 
+      pads = launchPads(cols, rows, letters);
+      trick = null;
+      target = -1;
+      escapeStart = 0;
+      lastGoal = -1;
+      changed.length = 0;
       if (blocks) {
+        blocks.dispose();
         scene.remove(blocks);
         blocks.geometry.dispose();
       }
       const count = letters.reduce((a, b) => a + b, 0);
-      blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(CELL * 0.9, 1, CELL * 0.9, 3, 0.05), blockMat, count);
+      blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(CELL * 0.9, 1, CELL * 0.9, 1, 0.05), blockMat, count);
       blocks.castShadow = true;
       blocks.receiveShadow = true;
       const m = new THREE.Matrix4();
@@ -266,14 +288,20 @@ export function NightHero() {
         const p = toWorld(i);
         const h = CELL * (1.5 + ((i * 7919) % 13) / 13); // small height variation
         m.compose(new THREE.Vector3(p.x, h / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1));
+        instance[i] = k;
         blocks.setMatrixAt(k++, m);
         letterBox.expandByPoint(p);
       }
+      // The new instances need their own colors even when the theme hasn't changed.
+      appliedNeon = undefined;
+      lightScene(neonRef.current);
       scene.add(blocks);
 
       if (tiles) {
+        tiles.dispose();
         scene.remove(tiles);
         tiles.geometry.dispose();
+        (tiles.material as THREE.Material).dispose();
       }
       const tileGeo = new THREE.PlaneGeometry(CELL * 0.9, CELL * 0.9);
       tileGeo.rotateX(-Math.PI / 2);
@@ -282,12 +310,10 @@ export function NightHero() {
         new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
         cols * rows,
       );
-      for (let i = 0; i < cols * rows; i++) {
-        const p = toWorld(i);
-        m.makeTranslation(p.x, 0.012, p.z);
-        tiles.setMatrixAt(i, m);
-        tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
-      }
+      tiles.count = 0;
+      tiles.frustumCulled = false;
+      tiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      tiles.setColorAt(0, tileColor);
       scene.add(tiles);
 
       if (gridLines) {
@@ -303,7 +329,7 @@ export function NightHero() {
       for (let z = 0; z <= rows; z++) pts.push(x0, 0.006, z0 + z * CELL, x1, 0.006, z0 + z * CELL);
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-      gridLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 }));
+      gridLines = new THREE.LineSegments(g, gridMat);
       scene.add(gridLines);
 
       const start = nearestFree(idx(ext.l + Math.round(coreCols * 0.72), ext.t + Math.round(coreRows * 0.62)));
@@ -313,24 +339,11 @@ export function NightHero() {
     }
 
     function nearestFree(i: number) {
-      if (!blocked[i]) return i;
-      const seen = new Uint8Array(cols * rows);
-      const q = [i];
-      seen[i] = 1;
-      while (q.length) {
-        const c = q.shift()!;
-        if (!blocked[c]) return c;
-        for (const nb of neighbors(c, cols, rows))
-          if (!seen[nb]) {
-            seen[nb] = 1;
-            q.push(nb);
-          }
-      }
-      return i;
+      return pads[i];
     }
 
     // ---------------------------------------------------------- post passes
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: coarse ? 0 : 4 });
     const quad = new THREE.PlaneGeometry(2, 2);
     const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 16);
 
@@ -351,10 +364,11 @@ export function NightHero() {
     // The snow is a screen-space overlay; it must not test against the 3D depth buffer.
     storm.snow.material.depthTest = false;
 
-    const glassRects = [0, 1, 2, 3].map(() => new THREE.Vector4());
+    const glassRects = Array.from({ length: CAPSULES }, () => new THREE.Vector4());
     const composite = new THREE.ShaderMaterial({
       vertexShader: fullscreenVert,
       fragmentShader: compositeFrag,
+      defines: { CAPSULES },
       uniforms: {
         sceneTex: { value: rt.texture },
         clock: { value: 0 },
@@ -380,6 +394,103 @@ export function NightHero() {
     let path: number[] = [];
     let pathIdx = 0;
     let lastPlan = 0;
+    let lastGoal = -1;
+    let lastScan = false;
+    let trick: { goal: number; kind: number; progress: number } | null = null;
+    let nextTrick = 0;
+    let lastTalk = -6000;
+    let line = 0;
+    let showUntil = 0;
+    const screenPoint = new THREE.Vector3();
+    const pos = new THREE.Vector3();
+    const changed: { id: number; matrix: THREE.Matrix4 }[] = [];
+    const scratch = new THREE.Matrix4();
+    const echo = new THREE.Mesh(
+      new THREE.RingGeometry(0.86, 1, 32),
+      new THREE.MeshBasicMaterial({ color: "#ffc47a", transparent: true, depthTest: false, depthWrite: false }),
+    );
+    echo.rotation.x = -Math.PI / 2;
+    echo.renderOrder = 5;
+    scene.add(echo);
+
+    function say(message: string, now: number) {
+      if (!quip.current) return;
+      quip.current.textContent = message;
+      lastTalk = now;
+      showUntil = now + 1450;
+    }
+
+    // Only touch the handful of instances in the breach corridor.
+    function breach(goal: number) {
+      if (!blocks) return;
+      const gx = goal % cols, gz = Math.floor(goal / cols);
+      for (let z = Math.floor(Math.min(hz, gz)); z <= Math.ceil(Math.max(hz, gz)); z++) {
+        for (let x = Math.floor(Math.min(hx, gx)); x <= Math.ceil(Math.max(hx, gx)); x++) {
+          const id = instance[idx(x, z)];
+          if (id < 0) continue;
+          const matrix = new THREE.Matrix4();
+          blocks.getMatrixAt(id, matrix);
+          changed.push({ id, matrix });
+        }
+      }
+    }
+
+    function sinkWalls(amount: number) {
+      if (!blocks || !changed.length) return;
+      for (const { id, matrix } of changed) {
+        scratch.copy(matrix);
+        scratch.elements[13] -= amount * matrix.elements[5];
+        blocks.setMatrixAt(id, scratch);
+      }
+      blocks.instanceMatrix.needsUpdate = true;
+      moon.shadow.needsUpdate = true;
+      if (!amount) changed.length = 0;
+    }
+
+    let appliedNeon: boolean | undefined;
+    function lightScene(enabled: boolean) {
+      if (enabled === appliedNeon) return;
+      appliedNeon = enabled;
+      bg.set(enabled ? "#0a0821" : "#141b25");
+      scene.fog?.color.copy(bg);
+      moon.color.set(enabled ? "#e2eaff" : "#c3d4ee");
+      gridMat.color.set(enabled ? "#6146a4" : "#2a3d5c");
+      gridMat.opacity = enabled ? 0.16 : 0.35;
+      floorMat.color.set(enabled ? "#0c0922" : "#0f141b");
+      floorMat.roughness = enabled ? 0.75 : 0.55;
+      blockMat.color.set(enabled ? "#ffffff" : "#2b3442");
+      blockMat.emissive.set(enabled ? "#5231c7" : "#6f9bff");
+      // Tint the roofs from ice blue to pink, with darker sides for depth.
+      // Bake the gradient only when switching theme or rebuilding the city.
+      if (blocks) {
+        const ice = new THREE.Color("#0cf9ff");
+        const violet = new THREE.Color("#9775ff");
+        const pink = new THREE.Color("#ff46c3");
+        const tint = new THREE.Color();
+        const portrait = coreCols === 34;
+        for (let i = 0; i < instance.length; i++) {
+          if (instance[i] === -1) continue;
+          const row = (Math.floor(i / cols) - ext.t - (portrait ? 10 : 9)) % (GLYPH_H + 2);
+          const t = row / (GLYPH_H - 1);
+          if (!enabled) tint.setScalar(1);
+          else if (t < 0.5) tint.copy(ice).lerp(violet, t * 2);
+          else tint.copy(violet).lerp(pink, t * 2 - 1);
+          blocks.setColorAt(instance[i], tint);
+        }
+        if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
+      }
+      ring.material.color.set(enabled ? "#bcff42" : "#8fb1ff");
+      ring.material.depthTest = !enabled;
+      ring.material.fog = !enabled;
+      ring.material.needsUpdate = true;
+      ring.scale.setScalar(enabled ? 1.25 : 1);
+      ring.renderOrder = enabled ? 3 : 0;
+      hunterLight.color.set(enabled ? "#ff590c" : "#ff6a3d");
+      hunter.material.emissive.set(enabled ? "#ff8410" : "#ff5a2c");
+      hunter.material.color.copy(hunterLight.color);
+      pathLine.material.color.set(enabled ? "#ffe495" : "#8fb1ff");
+    }
+
     let target = -1;
     let pointerActive = false;
     let pausedUntil = 0;
@@ -401,27 +512,51 @@ export function NightHero() {
     function plan(now: number) {
       if (target < 0) return;
       const from = nearestFree(idx(Math.round(hx), Math.round(hz)));
-      const res = search({ cols, rows, walls: blocked, start: from, goal: nearestFree(target) }, "astar");
+      const goal = pads[target];
+      lastPlan = now;
+      if (goal === lastGoal && lastScan === scan.current && path.length) return;
+      lastGoal = goal;
+      lastScan = scan.current;
+      const res = search({ cols, rows, walls: letters, start: from, goal }, "astar");
       if (scan.current && metrics.current) {
         metrics.current.textContent = res.order.length + " explored · " + Math.max(0, res.path.length - 1) + " steps";
       }
       const n = scan.current ? res.order.length : Math.min(res.order.length, 520);
-      for (let k = 0; k < n; k++) visitedAt[res.order[k]] = now;
+      lastSearch = now;
+      for (let k = 0; k < n; k++) trail.set(res.order[k], now);
       path = res.path;
-      pathIdx = 1;
-      lastPlan = now;
+      pathIdx = res.path.length === 1 ? 0 : 1;
       const attr = pathGeo.getAttribute("position") as THREE.BufferAttribute;
       const n2 = Math.min(path.length, MAX_PATH);
       for (let k = 0; k < n2; k++) {
-        const p = toWorld(path[k]);
-        attr.setXYZ(k, p.x, 0.04, p.z);
+        const i = path[k];
+        attr.setXYZ(k, (i % cols - cx0 + 0.5) * CELL, 0.04, (Math.floor(i / cols) - cz0 + 0.5) * CELL);
       }
       attr.needsUpdate = true;
       pathGeo.setDrawRange(0, n2);
-      pathLine.computeLineDistances();
+      // All grid edges are one cell long. Reuse the attribute instead of
+      // computing distances across 4096 vertices for every pointer move.
+    }
+
+    function capture(now: number) {
+      caught++;
+      burstAt = now;
+      pausedUntil = now + 900;
+      escapeStart = 0;
+      if (!pointerActive) target = -1;
+      path = [];
+      say(["Gotcha!", "Found you!", "Boop."][caught % 3], now);
+      if (statusRef.current) statusRef.current.textContent = "Found you. That's " + caught + ".";
+      unlockRef.current("caught");
+      playRef.current("caught");
+      hud(now, true);
     }
 
     function respawn() {
+      sinkWalls(0);
+      trick = null;
+      lastPlan = 0;
+      chaseStart = performance.now();
       const want = Math.min(coreCols, coreRows) * 0.55;
       const t = target >= 0 ? target : idx(Math.round(cx0), Math.round(cz0));
       const tx = t % cols;
@@ -431,7 +566,7 @@ export function NightHero() {
       for (let k = 0; k < 40; k++) {
         const x = ext.l + 1 + Math.floor(Math.random() * (coreCols - 2));
         const z = ext.t + 1 + Math.floor(Math.random() * (coreRows - 2));
-        if (blocked[idx(x, z)]) continue;
+        if (pads[idx(x, z)] !== idx(x, z)) continue;
         const s = -Math.abs(Math.hypot(x - tx, z - tz) - want);
         if (s > bestScore) {
           bestScore = s;
@@ -547,11 +682,13 @@ export function NightHero() {
     }
 
     let portraitNow: boolean | null = null;
+    let lowPower = false;
+    let slowFrames = 0;
     function resize() {
       w = section!.clientWidth;
       h = section!.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : coarse ? 1.5 : 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       renderer.getDrawingBufferSize(pixels);
@@ -577,6 +714,7 @@ export function NightHero() {
     }
     // With reduced motion there is no loop, so a weather change paints one settled frame.
     redrawRef.current = () => {
+      measure();
       if (!running) frame(performance.now(), true);
     };
 
@@ -584,9 +722,23 @@ export function NightHero() {
     let last = performance.now();
     let clock = 0;
     function frame(now: number, still = false) {
-      const dt = still ? 0 : Math.min(0.05, (now - last) / 1000);
+      const elapsed = (now - last) / 1000;
+      const dt = still ? 0 : Math.max(0, Math.min(0.12, elapsed));
       last = now;
+      // Back off expensive multisampling and the six moving shadow faces
+      // only under sustained load. HTML labels remain at native resolution.
+      if (!still && !lowPower) {
+        slowFrames = elapsed > 0.034 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+        if (slowFrames >= 12) {
+          lowPower = true;
+          hunterLight.castShadow = false;
+          rt.samples = 0;
+          rt.dispose();
+          resize();
+        }
+      }
       clock += dt;
+      contact.w += (pressTarget - contact.w) * (1 - Math.exp(-26 * dt));
 
       // Ease the weather.
       const wx = weatherRef.current;
@@ -594,10 +746,19 @@ export function NightHero() {
       rain += ((wx === "rain" ? 1 : 0) - rain) * ease;
       snow += ((wx === "snow" ? 1 : 0) - snow) * ease;
 
+      lightScene(neonRef.current);
+      if (pausedUntil && now >= pausedUntil) {
+        respawn();
+        pausedUntil = 0;
+      }
       if (!still && now >= pausedUntil) {
-        if (target >= 0 && now - lastPlan > REPLAN_MS) plan(now);
+        if (!trick && target >= 0 && now - lastPlan > REPLAN_MS) plan(now);
         const speed = 10 + Math.min(7, ((now - chaseStart) / 1000) * 0.7);
-        let budget = speed * dt;
+        // Advance through every intervening cell even when the browser
+        // throttles animation frames. The weather keeps its shorter timestep.
+        const chaseDt = Math.max(0, Math.min(1.25, elapsed));
+        const activeTrick = trick;
+        let budget = trick ? 0 : speed * chaseDt;
         while (budget > 0 && pathIdx < path.length) {
           const nx = path[pathIdx] % cols;
           const nz = Math.floor(path[pathIdx] / cols);
@@ -615,39 +776,79 @@ export function NightHero() {
             budget = 0;
           }
         }
-        if (target >= 0) {
-          const g = nearestFree(target);
-          const reached = Math.hypot(hx - (g % cols), hz - Math.floor(g / cols)) < 0.35;
-          if (reached && (g === target || !pointerActive)) {
-            caught++;
-            burstAt = now;
-            pausedUntil = now + 900;
-            escapeStart = 0;
-            if (statusRef.current) statusRef.current.textContent = `Found you. That's ${caught}.`;
-            unlockRef.current("caught");
-            playRef.current("caught");
-            hud(now, true);
-            window.setTimeout(() => {
-              respawn();
-              chaseStart = performance.now();
-            }, 650);
+        if (target >= 0 && !trick) {
+          const g = pads[target];
+          const reached = Math.hypot(hx - g % cols, hz - Math.floor(g / cols)) < 0.35;
+          if (reached && target !== g) {
+            hx = g % cols;
+            hz = Math.floor(g / cols);
+            path = [];
+            const kind = nextTrick++ % tricks.length;
+            trick = { goal: target, kind, progress: 0 };
+            if (kind === 3) breach(target);
+            say(tricks[kind][1], now);
+            if (scan.current && metrics.current) metrics.current.textContent = tricks[kind][0] + " · locked on";
+          } else if (reached) capture(now);
+          else if (now - lastTalk > 5100) {
+            say(["I see you.", "Haha, nice try.", "You can’t hide!", "One more turn…"][line++ % 4], now);
           }
         }
-        if (pointerActive && now >= pausedUntil) {
-          const hiding = target < 0 || blocked[target] !== 0;
-          if (hiding) escapeStart = 0;
-          else if (!escapeStart) escapeStart = now;
+        if (trick) {
+          // Reverse a missed move so the hunter always returns to reachable ground.
+          const locked = target === trick.goal;
+          // Always paint the launch before spending time on a new move.
+          if (activeTrick === trick) {
+            trick.progress = Math.max(0, Math.min(1, trick.progress + chaseDt * (locked ? 1.22 : -3)));
+          }
+          if (trick.progress === 1) capture(now);
+          else if (!locked && trick.progress === 0) {
+            sinkWalls(0);
+            trick = null;
+            lastPlan = 0;
+          }
         }
-        if (pointerActive && escapeStart && !escapeAwarded && now - escapeStart > 10_000) {
-          escapeAwarded = true;
-          unlockRef.current("escape");
+        if (target >= 0 && now >= pausedUntil) {
+          if (!escapeStart) escapeStart = now;
+          if (!escapeAwarded && now - escapeStart > 10_000) {
+            escapeAwarded = true;
+            unlockRef.current("escape");
+          }
         }
         hud(now);
       }
 
       // Hunter, its light and the catch burst.
-      const pos = new THREE.Vector3((hx - cx0 + 0.5) * CELL, CELL * 0.5, (hz - cz0 + 0.5) * CELL);
+      pos.set((hx - cx0 + 0.5) * CELL, CELL * 0.5, (hz - cz0 + 0.5) * CELL);
+      echo.visible = false;
+      if (trick) {
+        const { kind, goal, progress } = trick;
+        const { slide, lift, sink } = motion(kind, progress);
+        const roof = letters[goal] && kind !== 3 ? 1.5 + ((goal * 7919) % 13) / 13 : 0;
+        pos.x += (goal % cols - hx) * CELL * slide;
+        pos.z += (Math.floor(goal / cols) - hz) * CELL * slide;
+        pos.y += (lift + roof * slide) * CELL;
+        if (kind === 3) sinkWalls(sink * (pausedUntil ? Math.min(1, (pausedUntil - now) / 440) : 1));
+        echo.visible = true;
+        echo.position.set(pos.x, 0.04, pos.z);
+        const pulse = pausedUntil ? Math.min(1, (now - burstAt) / 550) : (progress * 3) % 1;
+        echo.scale.setScalar(CELL * (0.45 + pulse * (pausedUntil ? 4 : 1)));
+        echo.material.opacity = 1 - pulse;
+      }
+      if (quip.current) {
+        const bubble = quip.current;
+        const show = now < showUntil && !still;
+        bubble.hidden = !show;
+        if (show) {
+          screenPoint.copy(pos).project(camera);
+          const x = Math.max(84, Math.min(w - 84, (screenPoint.x + 1) * w / 2));
+          const y = Math.max(90, Math.min(h - 112, (1 - screenPoint.y) * h / 2 - 54));
+          bubble.style.transform = "translate3d(" + x + "px," + y + "px,0) translateX(-50%)";
+        }
+      }
       const burst = Math.max(0, 1 - (now - burstAt) / 650);
+      // Keep the hunter legible behind the front row of a closed glyph.
+      hunter.material.depthTest = !trick || pos.y < 0;
+      hunter.renderOrder = trick ? 4 : 0;
       hunter.position.copy(pos);
       hunter.scale.setScalar(now < pausedUntil ? 0.7 + burst * 0.8 : 1 + 0.06 * Math.sin(now / 160));
       hunterLight.position.set(pos.x, pos.y + 0.35, pos.z);
@@ -655,7 +856,8 @@ export function NightHero() {
 
       if (target >= 0) {
         ring.visible = true;
-        ring.position.copy(toWorld(target)).setY(0.03);
+        ring.position.set((target % cols - cx0 + 0.5) * CELL,
+          letters[target] ? 1.3 : 0.03, (Math.floor(target / cols) - cz0 + 0.5) * CELL);
       } else ring.visible = false;
       pathLine.visible = target >= 0 && path.length > 1 && pathIdx < path.length;
 
@@ -663,20 +865,25 @@ export function NightHero() {
       pathLine.material.opacity = scan.current ? 1 : 0.8;
       pathLine.material.gapSize = scan.current ? 0 : 0.1;
       if (tiles) {
-        let dirty = false;
-        for (let i = 0; i < visitedAt.length; i++) {
-          const t = visitedAt[i];
-          if (!t) continue;
-          dirty = true;
+        let count = 0;
+        for (const [i, t] of trail) {
           const a = 1 - (now - t) / FADE_MS;
           if (a <= 0) {
-            visitedAt[i] = 0;
-            tiles.setColorAt(i, tileColor.setRGB(0, 0, 0));
-          } else tiles.setColorAt(i, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a).multiplyScalar(scan.current && t === lastPlan ? 6 : 1));
+            trail.delete(i);
+            continue;
+          }
+          tileTransform.makeTranslation((i % cols - cx0 + 0.5) * CELL, 0.012, (Math.floor(i / cols) - cz0 + 0.5) * CELL);
+          tiles.setMatrixAt(count, tileTransform);
+          tiles.setColorAt(count++, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a).multiplyScalar(scan.current && t === lastSearch ? 4 : 1));
         }
-        if (dirty && tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+        tiles.count = count;
+        if (count && tiles.instanceColor) {
+          tiles.instanceMatrix.addUpdateRange(0, count * 16);
+          tiles.instanceColor.addUpdateRange(0, count * 3);
+          tiles.instanceMatrix.needsUpdate = tiles.instanceColor.needsUpdate = true;
+        }
       }
-      blockMat.emissiveIntensity = Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
+      blockMat.emissiveIntensity = (neonRef.current ? 0.13 + 0.04 * Math.sin(clock * 2) : 0) + Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
 
       // Render: scene → texture (+ rain, snow) → lens and rain-on-glass to screen.
       renderer.autoClear = true;
@@ -698,7 +905,7 @@ export function NightHero() {
     function hud(now: number, force = false) {
       if (!force && now - lastHud < 200) return;
       lastHud = now;
-      const current = pointerActive && escapeStart ? (now - escapeStart) / 1000 : 0;
+      const current = escapeStart ? (now - escapeStart) / 1000 : 0;
       if (current > best) best = current;
       if (caughtRef.current) caughtRef.current.textContent = String(caught);
       if (escapeRef.current) escapeRef.current.textContent = `${best.toFixed(1)}s`;
@@ -715,6 +922,8 @@ export function NightHero() {
       raf = requestAnimationFrame(loop);
     }
     function stop() {
+      escapeStart = 0;
+      if (quip.current) quip.current.hidden = true;
       running = false;
       cancelAnimationFrame(raf);
     }
@@ -731,11 +940,10 @@ export function NightHero() {
       if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
       const x = Math.floor(hit.x / CELL + cx0);
       const z = Math.floor(hit.z / CELL + cz0);
-      if (x < 0 || z < 0 || x >= cols || z >= rows) return -1;
-      return idx(x, z);
+      return idx(Math.max(0, Math.min(cols - 1, x)), Math.max(0, Math.min(rows - 1, z)));
     }
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || (e.target as HTMLElement).closest("button,a")) return;
       if (!pointerActive) chaseStart = performance.now();
       pointerActive = true;
       const c = cellAt(e);
@@ -753,10 +961,17 @@ export function NightHero() {
       const c = cellAt(e);
       if (c < 0) return;
       if (e.pointerType !== "mouse" || reduce.matches) {
+        pointerActive = false;
         target = c;
         if (reduce.matches) {
-          plan(performance.now());
-          frame(performance.now(), true);
+          const now = performance.now();
+          sinkWalls(0);
+          plan(now);
+          hx = pads[c] % cols;
+          hz = Math.floor(pads[c] / cols);
+          trick = { goal: c, kind: 0, progress: 1 };
+          capture(now);
+          frame(now, true);
         }
         if (statusRef.current) statusRef.current.textContent = "Hunter dispatched.";
       }
@@ -775,7 +990,10 @@ export function NightHero() {
         const r = el.getBoundingClientRect();
         contact.set((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, i + 1, contact.w);
       };
-      const down = () => (pressTarget = 1);
+      const down = (e: PointerEvent) => {
+        move(e);
+        pressTarget = 1;
+      };
       const up = () => (pressTarget = 0);
       const leave = () => {
         pressTarget = 0;
@@ -785,21 +1003,21 @@ export function NightHero() {
       el.addEventListener("pointerdown", down);
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", leave);
+      el.addEventListener("lostpointercapture", leave);
       el.addEventListener("pointerleave", leave);
       cleanups.push(() => {
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerdown", down);
         el.removeEventListener("pointerup", up);
         el.removeEventListener("pointercancel", leave);
+        el.removeEventListener("lostpointercapture", leave);
         el.removeEventListener("pointerleave", leave);
       });
     });
-    const pressTick = window.setInterval(() => {
-      contact.w += (pressTarget - contact.w) * 0.35;
-    }, 16);
 
     const ro = new ResizeObserver(resize);
     ro.observe(section);
+    if (copyRef.current) ro.observe(copyRef.current);
     controlRefs.current.forEach((el) => el && ro.observe(el));
     document.fonts?.ready.then(resize);
     const io = new IntersectionObserver(([entry]) => {
@@ -819,7 +1037,6 @@ export function NightHero() {
 
     return () => {
       stop();
-      window.clearInterval(pressTick);
       cleanups.forEach((f) => f());
       ro.disconnect();
       io.disconnect();
@@ -828,6 +1045,9 @@ export function NightHero() {
       section.removeEventListener("pointermove", onMove);
       section.removeEventListener("pointerleave", onLeave);
       section.removeEventListener("pointerdown", onDown);
+      echo.geometry.dispose();
+      echo.material.dispose();
+      gridMat.dispose();
       storm.dispose();
       rt.dispose();
       pmrem.dispose();
@@ -839,7 +1059,7 @@ export function NightHero() {
   useEffect(() => {
     weatherRef.current = weather;
     redrawRef.current();
-  }, [weather, xray]);
+  }, [weather, xray, neon]);
 
   const pickWeather = (id: Weather) => {
     if (id === weather) return;
@@ -859,6 +1079,9 @@ export function NightHero() {
     ? "text-[#eef2f7]"
     : "border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
 
+  const toggle = `inline-flex h-12 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-medium max-sm:gap-1.5 max-sm:px-3 max-sm:text-sm ${capsule}`;
+  const complete = unlocked.length === achievements.length;
+
   return (
     <section
       id="top"
@@ -873,6 +1096,8 @@ export function NightHero() {
         aria-label="A night scene: the letters HRWN09 built from glossy blocks on a wet floor in the rain. An orange A* hunter chases your cursor around them."
       />
 
+      <div hidden aria-hidden="true" ref={quip}
+        className="pointer-events-none absolute top-0 left-0 z-[5] whitespace-nowrap rounded-2xl rounded-bl-sm border border-white/25 bg-black/85 px-3 py-1.5 text-sm font-medium text-white" />
       {/* Top: navigation capsule and command bar capsule (both drawn as liquid glass). */}
       <nav aria-label="Main" className="absolute top-[max(28px,3vh)] left-[var(--edge)] z-10">
         <div ref={(el) => void (controlRefs.current[0] = el)} className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}>
@@ -944,14 +1169,23 @@ export function NightHero() {
           <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>
           <span className="sm:hidden">Tap the floor to send the hunter.</span>
         </p>
-        <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <button hidden={!gl} type="button" className="glass rounded-full px-4 py-2 font-semibold aria-pressed:text-pen-ink min-h-11"
+        <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <button ref={el => void (controlRefs.current[4] = el)} hidden={!gl} type="button" className={toggle}
             aria-pressed={xray} onClick={() => {
               scan.current = !scan.current;
               setXray(scan.current);
-            }}>A* X-ray {xray ? "on" : "off"}</button>
-          <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink">Tap the floor</span>
-          <a hidden={xray} href="#about" className="underline underline-offset-4">About & résumé</a>
+            }}>
+            <Scan size={17} aria-hidden="true" weight={xray ? "fill" : "regular"} />
+            A* X-ray {xray ? "on" : "off"}
+          </button>
+          <button ref={el => void (controlRefs.current[5] = el)} type="button" hidden={!complete || !gl}
+            className={toggle} aria-pressed={neon} onClick={() => setNeon(!neon)}>
+            <Buildings size={17} weight={neon ? "fill" : "regular"} aria-hidden="true" />
+            {neon ? "Neon on" : "Neon off"}
+          </button>
+          <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink max-sm:order-last max-sm:basis-full">Tap the floor</span>
+          {complete && <a className="underline underline-offset-4" href="#prize">My card</a>}
+          <a hidden={xray || unlocked.length === achievements.length} href="#about" className="underline underline-offset-4">About & résumé</a>
         </div>
         <p ref={statusRef} aria-live="polite" className="sr-only" />
       </div>

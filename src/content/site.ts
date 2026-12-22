@@ -34,7 +34,7 @@ export const achievements = [
   { id: "race", title: "Race fan", hint: "Run the algorithm race" },
   { id: "optimal", title: "Human A*", hint: "Draw a path as short as the optimal one" },
   { id: "palette", title: "Power user", hint: "Open the command bar" },
-  { id: "secret", title: "Magic word", hint: "Type the handle anywhere on the page" },
+  { id: "secret", title: "Magic word", hint: "Type the six characters on the skyline in the command bar" },
 ] as const;
 
 export type AchievementId = (typeof achievements)[number]["id"];

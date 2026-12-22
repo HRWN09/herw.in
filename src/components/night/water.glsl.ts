@@ -23,7 +23,7 @@ vec2 sprayDrop(vec2 p,vec2 v,float size){
 }
 void glassShower(vec2 px,inout vec3 color){
   if(seasonMix.x<.003)return;
-  for(int i=0;i<4;i++){
+  for(int i=0;i<CAPSULES;i++){
     vec4 box=glassRects[i];vec2 p=px-box.xy;
     if(box.w<1.||abs(p.x)>box.z+15.||p.y>box.w+88.||p.y< -box.w-54.)continue;
     vec2 shine=vec2(0.);

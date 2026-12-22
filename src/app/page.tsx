@@ -1,3 +1,4 @@
+import { ReverseHunt } from "@/components/ReverseHunt";
 import { Journey } from "@/components/Journey";
 import { Activity } from "@/components/Activity";
 import { About } from "@/components/About";
@@ -28,6 +29,7 @@ export default function Home() {
         <Journey />
         <Projects />
         <AlgoRace />
+        <ReverseHunt />
         <Skills />
         <Practice />
         <Activity />

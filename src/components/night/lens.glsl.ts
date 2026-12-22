@@ -1,6 +1,6 @@
 // From the refract-rain-glass skill (assets/lens.glsl).
 export const lensGlsl = /* glsl */ `
-uniform vec4 glassRects[4],glassContact;
+uniform vec4 glassRects[CAPSULES],glassContact;
   uniform vec2 glassViewport;
   uniform vec4 pickerRect,pickerTiles[8];
   uniform float pickerReveal;
@@ -20,15 +20,15 @@ uniform vec4 glassRects[4],glassContact;
     // Opening the picker suspends the scan. Both share one optical pass.
     bool pickerOpen=pickerRect.z>0.;
     if(pickerOpen)panel=revealedPicker();
-    for(int i=0;i<5;i++){
+    for(int i=0;i<=CAPSULES;i++){
       vec4 rect=panel;
-      if(i<4)rect=glassRects[i];
+      if(i<CAPSULES)rect=glassRects[i];
       vec2 halfSize=rect.zw,local=px-rect.xy;
-      float radius=i==4?panelRadius(halfSize):min(halfSize.x,halfSize.y);
+      float radius=i==CAPSULES?panelRadius(halfSize):min(halfSize.x,halfSize.y);
       if(radius<1.||any(greaterThan(abs(local),halfSize)))continue;
       int contactIndex=i+1;
       bool tile=false;
-      if(i==4&&pickerOpen){
+      if(i==CAPSULES&&pickerOpen){
         radius=min(27.,halfSize.y);contactIndex=0;
         if(length(max(abs(local)-halfSize+radius,vec2(0.)))>=radius)continue;
         // Only fragments inside the picker need to find a nested lens.
@@ -37,7 +37,7 @@ uniform vec4 glassRects[4],glassContact;
           vec2 pos=px-cell.xy;
           if(any(greaterThan(abs(pos),cell.zw)))continue;
           if(length(max(abs(pos)-cell.zw+16.,vec2(0.)))>=16.)continue;
-          tile=true;radius=16.;local=pos;halfSize=cell.zw;contactIndex=5+j;
+          tile=true;radius=16.;local=pos;halfSize=cell.zw;contactIndex=CAPSULES+1+j;
           break;
         }
       }
@@ -62,7 +62,7 @@ uniform vec4 glassRects[4],glassContact;
       normal=normalize(normal);
       vec3 ray=refract(vec3(0.,0.,-1.),normal,1./1.46);
       float coverage=smoothstep(0.,2.*aa,inset);
-      if(i==4&&!pickerOpen)coverage*=opacity*smoothstep(1.,11.,radius);
+      if(i==CAPSULES&&!pickerOpen)coverage*=opacity*smoothstep(1.,11.,radius);
       float thickness=lip*((tile?1.38:2.08)+.41*nearTouch-.33*press);
       vec2 offset=thickness*ray.xy/max(.15,-ray.z);
       float fresnel=.04+.96*pow(1.-normal.z,5.);

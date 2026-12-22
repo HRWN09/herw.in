@@ -7,6 +7,7 @@ const STOPS = [
   { id: "about", label: "About" },
   { id: "work", label: "Work" },
   { id: "lab", label: "Lab" },
+  { id: "reverse", label: "Reverse Hunt" },
   { id: "skills", label: "Skills" },
   { id: "practice", label: "Practice" },
   { id: "activity", label: "GitHub activity" },

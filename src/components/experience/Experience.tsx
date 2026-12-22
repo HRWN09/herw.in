@@ -19,6 +19,8 @@ type Toast = { id: number; title: string; body?: string };
 type ExperienceCtx = {
   unlocked: AchievementId[];
   unlock: (id: AchievementId) => void;
+  neon: boolean;
+  setNeon: (on: boolean) => void;
   soundOn: boolean;
   toggleSound: () => void;
   play: (name: SoundName) => void;
@@ -58,9 +60,8 @@ function load(): { unlocked: AchievementId[]; soundOn: boolean } {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      const valid = new Set(achievements.map((a) => a.id as string));
       return {
-        unlocked: (parsed.unlocked ?? []).filter((id: string) => valid.has(id)),
+        unlocked: achievements.filter(a => Array.isArray(parsed.unlocked) && parsed.unlocked.includes(a.id)).map(a => a.id),
         soundOn: Boolean(parsed.soundOn),
       };
     }
@@ -72,6 +73,8 @@ function load(): { unlocked: AchievementId[]; soundOn: boolean } {
 
 export function Experience({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState<AchievementId[]>([]);
+  const [enabled, setNeon] = useState(true);
+  const neon = enabled && achievements.every(a => unlocked.includes(a.id));
   const [soundOn, setSoundOn] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -115,7 +118,9 @@ export function Experience({ children }: { children: ReactNode }) {
         const a = achievements.find((x) => x.id === id)!;
         // Defer side effects so they never run inside a state updater twice.
         queueMicrotask(() => {
-          toast(`Secret found: ${a.title}`, `${next.length} of ${achievements.length} found`);
+          if (next.length === achievements.length) {
+            toast("6/6 · After Dark unlocked", "Visit the neon hero or get your card under Reverse Hunt.");
+          } else toast(`Secret found: ${a.title}`, `${next.length} of ${achievements.length} found`);
           play("unlock");
         });
         return next;
@@ -179,8 +184,8 @@ export function Experience({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ unlocked, unlock, soundOn, toggleSound, play, toast, paletteOpen, setPaletteOpen: openPalette }),
-    [unlocked, unlock, soundOn, toggleSound, play, toast, paletteOpen, openPalette],
+    () => ({ unlocked, unlock, neon, setNeon, soundOn, toggleSound, play, toast, paletteOpen, setPaletteOpen: openPalette }),
+    [unlocked, unlock, neon, soundOn, toggleSound, play, toast, paletteOpen, openPalette],
   );
 
   return (

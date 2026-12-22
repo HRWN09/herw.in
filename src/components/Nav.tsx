@@ -22,7 +22,7 @@ export function Nav() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useSeekEvent("open-secrets", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (inHero) document.getElementById("reverse")?.scrollIntoView();
     setOpen(true);
   });
 
@@ -86,7 +86,7 @@ export function Nav() {
               <div
                 id="secrets-panel"
                 ref={panelRef}
-                className="glass-panel toast-in absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-[18px] p-4"
+                className="glass-panel toast-in absolute -right-12 mt-2 max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-2rem))] overflow-auto rounded-[18px] p-4"
               >
                 <p className="font-bold">Secrets found</p>
                 <p className="text-sm text-ink-soft">They&apos;re hidden around the page. Progress is saved in this browser.</p>
@@ -108,6 +108,9 @@ export function Nav() {
                     );
                   })}
                 </ul>
+                <a href="#prize" onClick={() => setOpen(false)} className="lab-chip mt-4">
+                  {unlocked.length === achievements.length ? "Claim player card" : "See the reward"}
+                </a>
               </div>
             )}
           </div>

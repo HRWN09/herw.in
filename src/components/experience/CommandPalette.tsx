@@ -45,7 +45,7 @@ function open(url: string) {
 }
 
 export function CommandPalette() {
-  const { paletteOpen, setPaletteOpen, soundOn, toggleSound, toast, play, unlocked } = useExperience();
+  const { paletteOpen, setPaletteOpen, soundOn, toggleSound, toast, play, unlocked, unlock } = useExperience();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +59,8 @@ export function CommandPalette() {
       { id: "about", group: "Go to", label: "About Herwin", hint: "Journey and résumé", keywords: "resume education", Icon: Briefcase, run: () => go("about") },
       { id: "work", group: "Go to", label: "Work", hint: "NeuroPath and VetDiagno", keywords: "projects neuropath vetdiagno", Icon: Briefcase, run: () => go("work") },
       { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => go("lab") },
+      { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse", Icon: Crosshair, run: () => go("reverse") },
+      { id: "prize", group: "Go to", label: "After Dark", hint: "Neon city and player card", keywords: "prize reward score", Icon: Trophy, run: () => go("prize") },
       { id: "skills", group: "Go to", label: "Skills", hint: "The draggable skill graph", keywords: "about stack graph", Icon: Graph, run: () => go("skills") },
       { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", Icon: GithubLogo, run: () => go("activity") },
       { id: "practice", group: "Go to", label: "DSA practice", hint: "Live LeetCode stats", keywords: "leetcode stats", Icon: ChartBar, run: () => go("practice") },
@@ -198,6 +200,12 @@ export function CommandPalette() {
               placeholder="Where to?"
               value={query}
               onChange={(e) => {
+                if (e.target.value.trim().toLowerCase() === profile.githubHandle.toLowerCase()) {
+                  unlock("secret");
+                  emit("secret");
+                  close();
+                  return;
+                }
                 setQuery(e.target.value);
                 setActive(0);
               }}
