@@ -19,8 +19,7 @@ type Toast = { id: number; title: string; body?: string };
 type ExperienceCtx = {
   unlocked: AchievementId[];
   unlock: (id: AchievementId) => void;
-  neon: boolean;
-  setNeon: (on: boolean) => void;
+  complete: boolean; // every secret found
   soundOn: boolean;
   toggleSound: () => void;
   play: (name: SoundName) => void;
@@ -83,8 +82,7 @@ function load(): { unlocked: AchievementId[]; soundOn: boolean } {
 
 export function Experience({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState<AchievementId[]>([]);
-  const [enabled, setNeon] = useState(true);
-  const neon = enabled && achievements.every(a => unlocked.includes(a.id));
+  const complete = unlocked.length === achievements.length;
   const [soundOn, setSoundOn] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -129,7 +127,7 @@ export function Experience({ children }: { children: ReactNode }) {
         // Defer side effects so they never run inside a state updater twice.
         queueMicrotask(() => {
           if (next.length === achievements.length) {
-            toast("All six found: After Dark is open", "The city on the home page glows, and your player card is in the Lab.");
+            toast("All six found: everything turns gold", "See HRWN09 on the home page, and pick up your metal card in the Lab.");
           } else toast(`Secret found: ${a.title}`, `${next.length} of ${achievements.length} found`);
           play("unlock");
         });
@@ -194,8 +192,8 @@ export function Experience({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ unlocked, unlock, neon, setNeon, soundOn, toggleSound, play, toast, paletteOpen, setPaletteOpen: openPalette }),
-    [unlocked, unlock, neon, soundOn, toggleSound, play, toast, paletteOpen, openPalette],
+    () => ({ unlocked, unlock, complete, soundOn, toggleSound, play, toast, paletteOpen, setPaletteOpen: openPalette }),
+    [unlocked, unlock, complete, soundOn, toggleSound, play, toast, paletteOpen, openPalette],
   );
 
   return (

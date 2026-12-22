@@ -151,7 +151,7 @@ export function SideRail() {
             })}
           </ul>
           <Link href="/lab#prize" onClick={() => setOpen(false)} className="lab-chip mt-4">
-            {unlocked.length === achievements.length ? "Claim player card" : "See the reward"}
+            {unlocked.length === achievements.length ? "Get your gold card" : "See the reward"}
           </Link>
         </div>
       )}

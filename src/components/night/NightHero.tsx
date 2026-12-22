@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, CloudRain, Buildings, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
+import { ArrowUpRight, CloudRain, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
 import { launchPads, motion, tricks } from "@/lib/hunter";
 import { search } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
+import { boxWall, buildWalls, outlines, quietGlsl, quietUniforms, strokeSteps, wallMaterial, type Point, type Wall } from "@/lib/walls";
 import { achievements } from "@/content/site";
 import { emitThere, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
@@ -24,10 +25,23 @@ const WEATHER: { id: Weather; label: string; Icon: Icon }[] = [
   { id: "clear", label: "Clear", Icon: MoonStars },
 ];
 
-const CAPSULES = 6; // Nav, command, weather, race, X-ray and neon.
+const CAPSULES = 5; // Nav, command, weather, race and X-ray.
 const CELL = 0.5; // world units per grid cell
 const REPLAN_MS = 90;
 const FADE_MS = 700;
+
+// The reward for finding every secret: walls of light around the letters. Cells from the letters, and corner steps.
+const WALLS = [[2, 0], [3, 1], [6, 2], [7, 3], [11, 0], [12, 2], [17, 4], [18, 5], [25, 2], [26, 3], [35, 6], [36, 7], [48, 3], [49, 4]];
+const GOLD = {
+  path: new THREE.Color("#fff0c2"),
+  grid: new THREE.Color("#c98a2b"),
+  flash: new THREE.Color("#ffb347"),
+};
+const ICE = {
+  path: new THREE.Color("#8fb1ff"),
+  grid: new THREE.Color("#2a3d5c"),
+  flash: new THREE.Color("#6f9bff"),
+};
 
 // ---------------------------------------------------------------- shaders
 const fullscreenVert = /* glsl */ `
@@ -100,6 +114,7 @@ export function NightHero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlRefs = useRef<(HTMLElement | null)[]>(Array(CAPSULES).fill(null));
   const copyRef = useRef<HTMLDivElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
   const caughtRef = useRef<HTMLSpanElement>(null);
   const escapeRef = useRef<HTMLSpanElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -108,19 +123,19 @@ export function NightHero() {
   const metrics = useRef<HTMLSpanElement>(null);
   const weatherRef = useRef<Weather>("rain");
   const quip = useRef<HTMLDivElement>(null);
-  const neonRef = useRef(false);
+  const goldRef = useRef(false);
   const flashRef = useRef(-1e9);
   const redrawRef = useRef<() => void>(() => {});
   const weatherBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const [weather, setWeather] = useState<Weather>("rain");
   const [gl, setGl] = useState(true);
   const router = useRouter();
-  const { unlock, play, unlocked, neon, setNeon } = useExperience();
+  const { unlock, play, unlocked, complete } = useExperience();
   const unlockRef = useRef(unlock);
   const playRef = useRef(play);
 
   useEffect(() => {
-    neonRef.current = neon;
+    goldRef.current = complete;
     unlockRef.current = unlock;
     playRef.current = play;
     weatherRef.current = weather;
@@ -193,7 +208,30 @@ export function NightHero() {
     let introStart = 0;
     const fit = { frac: 0.62, lift: 0 };
     let dive = 0; // how far the page has scrolled past the hero
+    // 0 to 1 once every secret is found: the letters turn to gold and the walls light up around them.
+    let gold = 0;
+    const goldNow = { value: 0 };
+    const goldClock = { value: 0 };
+    const letterRect = { value: new THREE.Vector4() }; // centre and half size, in world units
+    const quiet = quietUniforms();
     const gridMat = new THREE.LineBasicMaterial({ color: "#2a3d5c", transparent: true, opacity: 0.35 });
+    gridMat.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { goldNow, goldClock, letterRect, ...quiet });
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = position.xz;");
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;\nuniform float goldNow, goldClock;\nuniform vec4 letterRect;\n" + quietGlsl)
+        // Lighter and darker bands roll outwards, so the whole grid breathes with the walls.
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          vec2 away = abs(vFloor - letterRect.xy) - letterRect.zw;
+          float cells = max(away.x, away.y) / ${CELL.toFixed(2)};
+          float band = .5 + .5 * sin(cells * .52 - goldClock * 1.1);
+          diffuseColor.rgb *= mix(1., mix(.14, .7, band * band) * hush(.4), goldNow);`,
+        );
+    };
     // Only draw cells that still have an active search highlight.
     const trail = new Map<number, number>();
     const tileTransform = new THREE.Matrix4();
@@ -216,6 +254,35 @@ export function NightHero() {
       emissive: new THREE.Color("#6f9bff"),
       emissiveIntensity: 0,
     });
+    blockMat.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { goldNow, goldClock });
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec2 stroke;\nvarying vec2 vStroke;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStroke = stroke;");
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vStroke;\nuniform float goldNow, goldClock;")
+        .replace(
+          "#include <color_fragment>",
+          `// Gold pours in from the first letter to the last.
+          float turned = smoothstep(0., 1., goldNow * 2.4 - vStroke.y * 1.4);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .47, .07), turned);
+          #include <color_fragment>`,
+        )
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, turned);")
+        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat *= 1. - turned;")
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1., turned);")
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          // The light in the walls runs through the strokes of the letters too.
+          float behind = fract(goldClock * .34 - vStroke.x / 20.) * 20.;
+          float run = exp(-behind * .4) + smoothstep(19., 20., behind);
+          float edge = smoothstep(.0, .35, turned) * (1. - smoothstep(.65, 1., turned));
+          totalEmissiveRadiance += turned * (vColor.r * vec3(.1, .035, .003) + (.25 + .75 * vColor.r) * vec3(1.5, .62, .1) * run) + vec3(1., .75, .35) * edge * 1.6;`,
+        );
+    };
+    const wallMat = wallMaterial(0.05, quiet);
+    let walls: THREE.Mesh | null = null;
     let blocks: THREE.InstancedMesh | null = null;
     let tiles: THREE.InstancedMesh | null = null;
     const tileColor = new THREE.Color();
@@ -318,9 +385,39 @@ export function NightHero() {
         blocks.setMatrixAt(k++, m);
         letterBox.expandByPoint(p);
       }
-      // The new instances need their own colors even when the theme hasn't changed.
-      appliedNeon = undefined;
-      lightScene(neonRef.current);
+      const cells: Point[] = [];
+      for (let i = 0; i < letters.length; i++) if (letters[i]) cells.push([(i % cols) - cx0, Math.floor(i / cols) - cz0]);
+      const steps = strokeSteps(cells);
+      const x0c = letterBox.min.x / CELL - 0.5;
+      const x1c = letterBox.max.x / CELL + 0.5;
+      const z0c = letterBox.min.z / CELL - 0.5;
+      const z1c = letterBox.max.z / CELL + 0.5;
+      // In the order the instances were made: how far along its letter's strokes, and how far across the name.
+      geo.setAttribute("stroke", new THREE.InstancedBufferAttribute(
+        new Float32Array(cells.flatMap((c) => [steps.get(c.join())!, (c[0] - x0c) / (x1c - x0c)])), 2,
+      ));
+      letterRect.value.set(((x0c + x1c) / 2) * CELL, ((z0c + z1c) / 2) * CELL, ((x1c - x0c) / 2) * CELL, ((z1c - z0c) / 2) * CELL);
+      const plan: Wall[] = outlines(cells).map((points, i) => ({ points, level: 1, order: 0, dir: i % 2 ? 1 : -1, spacing: 15, halo: 1.3 }));
+      WALLS.forEach(([d, notch], i) =>
+        plan.push({
+          points: boxWall([x0c, z0c, x1c, z1c], d, notch),
+          level: (i % 2 ? 0.34 : 0.72) * Math.max(0.35, 1 - d / 60),
+          order: 0.1 + (0.9 * i) / WALLS.length,
+          dir: i % 2 ? -1 : 1,
+          spacing: 26 + (i % 3) * 7,
+          halo: 1,
+        }),
+      );
+      if (walls) {
+        scene.remove(walls);
+        walls.geometry.dispose();
+      }
+      walls = new THREE.Mesh(buildWalls(plan, CELL, true), wallMat);
+      walls.position.y = 0.014;
+      walls.frustumCulled = false;
+      walls.visible = false;
+      walls.renderOrder = 1;
+      scene.add(walls);
       scene.add(blocks);
 
       if (tiles) {
@@ -488,48 +585,16 @@ export function NightHero() {
       moon.shadow.needsUpdate = true;
     }
 
-    let appliedNeon: boolean | undefined;
-    function lightScene(enabled: boolean) {
-      if (enabled === appliedNeon) return;
-      appliedNeon = enabled;
-      bg.set(enabled ? "#0a0821" : "#10161f");
-      scene.fog?.color.copy(bg);
-      moon.color.set(enabled ? "#e2eaff" : "#c3d4ee");
-      gridMat.color.set(enabled ? "#6146a4" : "#2a3d5c");
-      gridMat.opacity = enabled ? 0.16 : 0.35;
-      floorMat.color.set(enabled ? "#0c0922" : "#0c1118");
-      floorMat.roughness = enabled ? 0.75 : 0.72;
-      blockMat.color.set(enabled ? "#ffffff" : "#c4d6f4");
-      blockMat.emissive.set(enabled ? "#5231c7" : "#6f9bff");
-      // Tint the roofs from ice blue to pink, with darker sides for depth.
-      // Bake the gradient only when switching theme or rebuilding the city.
-      if (blocks) {
-        const ice = new THREE.Color("#0cf9ff");
-        const violet = new THREE.Color("#9775ff");
-        const pink = new THREE.Color("#ff46c3");
-        const tint = new THREE.Color();
-        const portrait = coreCols === 34;
-        for (let i = 0; i < instance.length; i++) {
-          if (instance[i] === -1) continue;
-          const row = (Math.floor(i / cols) - ext.t - (portrait ? 10 : 9)) % (GLYPH_H + 2);
-          const t = row / (GLYPH_H - 1);
-          if (!enabled) tint.setScalar(1);
-          else if (t < 0.5) tint.copy(ice).lerp(violet, t * 2);
-          else tint.copy(violet).lerp(pink, t * 2 - 1);
-          blocks.setColorAt(instance[i], tint);
-        }
-        if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
-      }
-      ring.material.color.set(enabled ? "#bcff42" : "#8fb1ff");
-      ring.material.depthTest = !enabled;
-      ring.material.fog = !enabled;
-      ring.material.needsUpdate = true;
-      ring.scale.setScalar(enabled ? 1.25 : 1);
-      ring.renderOrder = enabled ? 3 : 0;
-      hunterLight.color.set(enabled ? "#ff590c" : "#ff6a3d");
-      hunter.material.emissive.set(enabled ? "#ff8410" : "#ff5a2c");
-      hunter.material.color.copy(hunterLight.color);
-      pathLine.material.color.set(enabled ? "#ffe495" : "#8fb1ff");
+    /** Everything the gold touches besides the letters. */
+    function gild(amount: number) {
+      goldNow.value = gold = amount;
+      wallMat.uniforms.reveal.value = amount;
+      if (walls) walls.visible = amount > 0;
+      gridMat.color.lerpColors(ICE.grid, GOLD.grid, amount);
+      gridMat.opacity = 0.35 + 0.2 * amount;
+      blockMat.emissive.lerpColors(ICE.flash, GOLD.flash, amount);
+      pathLine.material.color.lerpColors(ICE.path, GOLD.path, amount);
+      ring.material.color.copy(pathLine.material.color);
     }
 
     let target = -1;
@@ -702,6 +767,20 @@ export function NightHero() {
         const r = el.getBoundingClientRect();
         v.set(r.left - c.left + r.width / 2, c.bottom - r.bottom + r.height / 2, r.width / 2, r.height / 2);
       });
+      measureWords();
+    }
+
+    /** Where the words are, so the gold can dim behind them. */
+    function measureWords() {
+      const c = canvas!.getBoundingClientRect();
+      const dpr = pixels.x / w;
+      [copyRef.current, hudRef.current].forEach((el, i) => {
+        const v = quiet.quiet.value[i];
+        if (!el || !el.offsetParent) return v.set(-1e5, -1e5, 0, 0);
+        const r = el.getBoundingClientRect();
+        v.set(r.left - c.left + r.width / 2, c.bottom - r.bottom + r.height / 2, r.width / 2, r.height / 2).multiplyScalar(dpr);
+      });
+      quiet.quietEdge.value = 70 * dpr;
     }
 
     const coverRay = new THREE.Raycaster();
@@ -811,7 +890,12 @@ export function NightHero() {
       rain += ((wx === "rain" ? 1 : 0) - rain) * ease;
       snow += ((wx === "snow" ? 1 : 0) - snow) * ease;
 
-      lightScene(neonRef.current);
+      // Gold arrives once the letters are standing, and takes about three seconds to reach the last wall.
+      const want = goldRef.current ? 1 : 0;
+      if (gold !== want) gild(still ? want : intro < 0.8 ? 0 : Math.min(want, gold + dt / 3.2));
+      else if (walls) walls.visible = gold > 0;
+      goldClock.value = wallMat.uniforms.clock.value = clock;
+      wallMat.uniforms.fog.value = (scene.fog as THREE.FogExp2).density;
       if (pausedUntil && now >= pausedUntil) {
         respawn();
         pausedUntil = 0;
@@ -945,7 +1029,7 @@ export function NightHero() {
           }
           tileTransform.makeTranslation((i % cols - cx0 + 0.5) * CELL, 0.012, (Math.floor(i / cols) - cz0 + 0.5) * CELL);
           tiles.setMatrixAt(count, tileTransform);
-          tiles.setColorAt(count++, tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a).multiplyScalar(scan.current && t === lastSearch ? 4 : 1));
+          tiles.setColorAt(count++, (gold ? tileColor.setRGB(0.085 * a, 0.045 * a, 0.01 * a) : tileColor.setRGB(0.02 * a, 0.045 * a, 0.12 * a)).multiplyScalar(scan.current && t === lastSearch ? 4 : 1));
         }
         tiles.count = count;
         if (count && tiles.instanceColor) {
@@ -954,7 +1038,7 @@ export function NightHero() {
           tiles.instanceMatrix.needsUpdate = tiles.instanceColor.needsUpdate = true;
         }
       }
-      blockMat.emissiveIntensity = (neonRef.current ? 0.13 + 0.04 * Math.sin(clock * 2) : 0) + Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
+      blockMat.emissiveIntensity = Math.max(0, 1 - (now - flashRef.current) / 1600) * 1.4;
 
       // Render: scene → texture (+ rain, snow) → lens and rain-on-glass to screen.
       renderer.autoClear = true;
@@ -1091,8 +1175,8 @@ export function NightHero() {
     if (copyRef.current) ro.observe(copyRef.current);
     controlRefs.current.forEach((el) => el && ro.observe(el));
     document.fonts?.ready.then(resize);
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const io = new IntersectionObserver((seen) => {
+      visible = seen[seen.length - 1].isIntersecting;
       if (visible) start();
       else stop();
     });
@@ -1119,6 +1203,8 @@ export function NightHero() {
       echo.geometry.dispose();
       echo.material.dispose();
       gridMat.dispose();
+      wallMat.dispose();
+      walls?.geometry.dispose();
       storm.dispose();
       rt.dispose();
       pmrem.dispose();
@@ -1126,11 +1212,11 @@ export function NightHero() {
     };
   }, []);
 
-  // Re-render a still frame when the weather changes under reduced motion.
+  // Re-render a still frame when something changes under reduced motion.
   useEffect(() => {
     weatherRef.current = weather;
     redrawRef.current();
-  }, [weather, xray, neon]);
+  }, [weather, xray, complete]);
 
   const pickWeather = (id: Weather) => {
     if (id === weather) return;
@@ -1151,7 +1237,6 @@ export function NightHero() {
     : "border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
 
   const toggle = `inline-flex h-12 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-medium max-sm:gap-1.5 max-sm:px-3 max-sm:text-sm ${capsule}`;
-  const complete = unlocked.length === achievements.length;
 
   return (
     <section
@@ -1169,7 +1254,7 @@ export function NightHero() {
 
       <div hidden aria-hidden="true" ref={quip}
         className="pointer-events-none absolute top-0 left-0 z-[5] whitespace-nowrap rounded-2xl rounded-bl-sm border border-white/25 bg-black/85 px-3 py-1.5 text-sm font-medium text-white" />
-      <div className="absolute top-[max(28px,3vh)] right-[var(--page-r)] z-10 max-[899px]:hidden">
+      <div ref={hudRef} className="absolute top-[max(28px,3vh)] right-[var(--page-r)] z-10 max-[899px]:hidden">
         <div className="text-right text-sm text-white/70 max-sm:hidden">
           <p>
             Times caught: <span ref={caughtRef} className="font-semibold text-white">0</span>
@@ -1205,11 +1290,6 @@ export function NightHero() {
             }}>
             <Scan size={17} aria-hidden="true" weight={xray ? "fill" : "regular"} />
             A* X-ray {xray ? "on" : "off"}
-          </button>
-          <button ref={el => void (controlRefs.current[5] = el)} type="button" hidden={!complete || !gl}
-            className={toggle} aria-pressed={neon} onClick={() => setNeon(!neon)}>
-            <Buildings size={17} weight={neon ? "fill" : "regular"} aria-hidden="true" />
-            {neon ? "Neon on" : "Neon off"}
           </button>
           <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink max-sm:order-last max-sm:basis-full">Tap the floor</span>
           {complete && <Link className="underline underline-offset-4" href="/lab#prize">My card</Link>}

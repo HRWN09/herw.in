@@ -1,73 +1,80 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { ArrowsClockwise, DownloadSimple } from "@phosphor-icons/react";
 import { achievements } from "@/content/site";
-import { useExperience, emit } from "./experience/Experience";
-import { textCells } from "@/lib/pixelFont";
+import { Title } from "@/components/Title";
+import { emit, useExperience } from "./experience/Experience";
+import { drawFront, H, W, type CardInfo } from "./prize/face";
+import type { createCard } from "./prize/card";
 
-function drawCard(canvas: HTMLCanvasElement, name: string, score: number) {
-  const c = canvas.getContext("2d");
-  if (!c) return;
-  const sky = c.createLinearGradient(0, 0, 1200, 740);
-  sky.addColorStop(0, "#0a1423");
-  sky.addColorStop(0.55, "#21113e");
-  sky.addColorStop(1, "#061920");
-  c.fillStyle = sky;
-  c.fillRect(0, 0, 1200, 740);
-  c.strokeStyle = "#9b7eff24";
-  c.lineWidth = 2;
-  c.beginPath();
-  for (let x = -1200; x <= 2400; x += 105) {
-    c.moveTo(600 + (x - 600) / 5, 365);
-    c.lineTo(x, 740);
-  }
-  for (let i = 0; i < 13; i++) {
-    c.moveTo(0, 365 + 2.8 * i * i);
-    c.lineTo(1200, 365 + 2.8 * i * i);
-  }
-  c.stroke();
-  c.strokeStyle = "#c4d6ff52";
-  c.strokeRect(22, 22, 1156, 696);
-  c.font = "bold 25px monospace";
-  c.fillStyle = "#85f9ff";
-  c.fillText("HERW.IN   /   AFTER DARK", 70, 93);
-  c.fillText("06 / 06 SECRETS", 900, 93);
-  c.shadowColor = "#8247ff";
-  c.shadowBlur = 22;
-  for (const [x,y] of textCells("HRWN09", 0, 0)) {
-    c.fillStyle = y < 3 ? "#9af9ff" : y === 3 ? "#e9ddff" : "#d290ff";
-    c.fillRect(77 + x * 30, 147 + y * 30, 25, 25);
-  }
-  c.shadowBlur = 0;
-  for (let i = 0; i < 6; i++) {
-    c.fillStyle = "#ff8559";
-    c.fillRect(72 + i * 35, 430, 24, 6);
-  }
-  c.font = "bold 70px sans-serif";
-  c.fillStyle = "white";
-  c.fillText(name.trim() || "Anonymous hunter", 70, 535, 1050);
-  c.font = "bold 26px monospace";
-  c.fillStyle = "#bcd5ff";
-  c.fillText("REVERSE HUNT   /   PERSONAL BEST", 72, 650);
-  c.fillStyle = "#8ffaff";
-  c.textAlign = "right";
-  c.fillText(score + " PTS", 1128, 650);
-  c.textAlign = "left";
-}
+const fonts = () => {
+  const css = getComputedStyle(document.documentElement);
+  return { display: css.getPropertyValue("--font-lexend-peta") || "sans-serif", text: css.getPropertyValue("--font-geist") || "sans-serif" };
+};
 
+/** The reward for the six secrets: a metal card. Dark steel until they're all found, then gold. */
 export function Prize({ score }: { score: number }) {
-  const { unlocked, neon, setNeon, toast } = useExperience();
-  const ready = achievements.every(a => unlocked.includes(a.id));
-  const router = useRouter();
+  const { unlocked, complete, toast } = useExperience();
   const [name, setName] = useState("");
+  const [over, setOver] = useState(false);
+  const [flat, setFlat] = useState(false); // no WebGL: the same face, drawn flat
+  const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flatCanvas = useRef<HTMLCanvasElement>(null);
+  const card = useRef<ReturnType<typeof createCard> | null>(null);
+  const info: CardInfo = { name, score, found: unlocked, gold: complete };
+  const live = useRef({ info, over });
   useEffect(() => {
-    if (ready && canvas.current) drawCard(canvas.current, name, score);
-  }, [ready, name, score]);
+    live.current = { info, over };
+  });
+
+  useEffect(() => {
+    const el = stage.current;
+    const surface = canvas.current;
+    if (!el || !surface) return;
+    let gone = false;
+    // The card's code and textures wait until someone scrolls near it.
+    const near = new IntersectionObserver(
+      async ([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        try {
+          const f = fonts();
+          const [{ createCard }] = await Promise.all([import("./prize/card"), document.fonts.load(`300 42px ${f.display}`), document.fonts.load(`500 60px ${f.text}`)]);
+          if (gone) return;
+          card.current = createCard(surface, el, live.current.info, f);
+          card.current.turn(live.current.over);
+        } catch {
+          if (!gone) setFlat(true);
+        }
+      },
+      { rootMargin: "50% 0px" },
+    );
+    near.observe(el);
+    return () => {
+      gone = true;
+      near.disconnect();
+      card.current?.dispose();
+      card.current = null;
+    };
+  }, []);
+
+  const found = unlocked.join();
+  useEffect(() => {
+    // Typing repaints the metal, so wait for a pause.
+    const timer = window.setTimeout(() => {
+      card.current?.set(live.current.info);
+      const c = flat && flatCanvas.current?.getContext("2d");
+      if (c) drawFront(c, "color", live.current.info, fonts());
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [name, score, found, complete, flat]);
+  useEffect(() => card.current?.turn(over), [over]);
 
   function download() {
-    canvas.current?.toBlob(blob => {
+    const save = (blob: Blob | null) => {
       if (!blob) return toast("Card unavailable", "Try another browser.");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -76,40 +83,71 @@ export function Prize({ score }: { score: number }) {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    }, "image/png");
+    };
+    if (card.current) card.current.picture(save);
+    else if (flatCanvas.current) flatCanvas.current.toBlob(save, "image/png");
   }
 
+  const left = achievements.length - unlocked.length;
+  const label = `${complete ? "A gold and black" : "A brushed steel"} metal card for ${name.trim() || "Anonymous hunter"}: ${unlocked.length} of ${achievements.length} secrets, ${score} points in Reverse Hunt.`;
+
   return (
-    <div id="prize" className="mt-14 scroll-mt-24 border-t border-grid pt-8">
-      {!ready ? (
-        <button onClick={() => emit("open-secrets")} className="flex w-full flex-wrap items-center justify-between gap-4 text-left">
-          <span><strong>After Dark · {unlocked.length}/6</strong>
-            <span className="mt-1 block text-ink-soft">Find all six secrets to unlock the neon city and your player card.</span>
-          </span>
-          <span className="lab-chip">View clues</span>
-        </button>
-      ) : (
-        <div className="grid items-center gap-8 lg:grid-cols-2">
-          <div>
-            <p className="font-mono text-sm tracking-widest text-cyan-200">06 / 06 · UNLOCKED</p>
-            <h3 className="my-3 font-display text-3xl uppercase">After Dark</h3>
-            <p className="text-ink-soft">You found every secret. Your best Reverse Hunt score goes on the card.</p>
-            <label className="mt-6 block text-sm">Player name
-              <input type="text" name="nickname" autoComplete="nickname" placeholder="Anonymous hunter" maxLength={28}
-                value={name} onChange={e => setName(e.target.value)}
-                className="mt-2 block w-full max-w-sm rounded-xl border border-grid bg-paper px-4 py-3 text-base" />
-            </label>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button className="glass-signal rounded-full px-5 py-3 font-semibold" onClick={download}>Download PNG</button>
-              <button className="lab-chip" onClick={() => { setNeon(true); router.push("/"); }}>
-                {neon ? "Visit neon city" : "Enter neon city"}
-              </button>
-            </div>
-          </div>
-          <canvas width="1200" height="740" ref={canvas} role="img" className="w-full rounded-2xl"
-            aria-label={"After Dark card for " + (name.trim() || "Anonymous hunter") + ", six secrets, " + score + " points"} />
+    <div id="prize" className="prize">
+      <div ref={stage} className="prize-stage" data-gold={complete || undefined}>
+        {flat ? (
+          <canvas ref={flatCanvas} width={W} height={H} role="img" aria-label={label} className="prize-flat" />
+        ) : (
+          <canvas ref={canvas} role="img" aria-label={label} className="prize-canvas" />
+        )}
+      </div>
+      <div>
+        <Title as="h3" id="prize-title" lines={["After Dark"]} className="font-display text-[1.7rem] leading-[1.1] uppercase sm:text-4xl" />
+        <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-ink-soft">
+          {complete
+            ? "You found all six secrets, so the card is yours. Put your name on it and keep it."
+            : `${left === 6 ? "Six secrets are" : left === 1 ? "One secret is" : `${left} secrets are`} still hidden around this site. Find ${left === 1 ? "it" : "them all"} and this card turns gold, along with HRWN09 on the home page.`}
+        </p>
+        {complete && (
+          <label className="mt-6 block max-w-sm font-semibold">
+            Name on the card
+            <input
+              type="text"
+              name="nickname"
+              autoComplete="nickname"
+              placeholder="Anonymous hunter"
+              maxLength={28}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-2 block min-h-12 w-full rounded-full border border-grid bg-paper px-5 font-normal placeholder:text-ink-soft"
+            />
+          </label>
+        )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {complete ? (
+            <button type="button" className="glass-signal inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold" onClick={download}>
+              <DownloadSimple size={19} weight="bold" aria-hidden="true" />
+              Download card
+            </button>
+          ) : (
+            <button type="button" className="glass-signal min-h-12 rounded-full px-5 font-semibold" onClick={() => emit("open-secrets")}>
+              Show the clues
+            </button>
+          )}
+          {!flat && (
+            <button type="button" aria-pressed={over} className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold" onClick={() => setOver(!over)}>
+              <ArrowsClockwise size={19} aria-hidden="true" />
+              Turn it over
+            </button>
+          )}
         </div>
-      )}
+        {complete && (
+          <p className="mt-6">
+            <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-pen-ink underline-offset-4 hover:underline">
+              See HRWN09 in gold
+            </Link>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

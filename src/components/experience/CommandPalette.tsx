@@ -71,7 +71,7 @@ export function CommandPalette() {
       { id: "skills", group: "Go to", label: "Skills", hint: "What I work with", keywords: "about stack graph tools", Icon: Graph, run: () => router.push("/#skills") },
       { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => router.push("/lab") },
       { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse lab", Icon: Crosshair, run: () => router.push("/lab#reverse") },
-      { id: "prize", group: "Go to", label: "After Dark", hint: "Neon city and player card", keywords: "prize reward score", Icon: Trophy, run: () => router.push("/lab#prize") },
+      { id: "prize", group: "Go to", label: "After Dark", hint: "Your metal card for the six secrets", keywords: "prize reward score", Icon: Trophy, run: () => router.push("/lab#prize") },
       { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", keywords: "code commits", Icon: GithubLogo, run: () => router.push("/lab#activity") },
       { id: "contact", group: "Go to", label: "Say hi", hint: "Write me a note, A* delivers it", keywords: "contact hire email reach links message", Icon: EnvelopeSimple, run: () => router.push("/contact") },
       {
