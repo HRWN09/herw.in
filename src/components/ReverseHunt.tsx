@@ -51,7 +51,7 @@ export function ReverseHunt() {
 
   return (
     <section id="reverse" className="scroll-mt-20 border-b border-grid bg-sheet" aria-labelledby="reverse-title">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <div className="page py-16 sm:py-24">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
             <Title id="reverse-title" lines={["Reverse hunt"]} className="font-display text-3xl uppercase sm:text-5xl" />

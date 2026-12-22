@@ -13,7 +13,7 @@ export function Contact() {
 
   return (
     <section id="contact" aria-labelledby="contact-title" className="graph-paper scroll-mt-20 border-t border-grid py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="page">
         <Title id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
         <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
           Looking for a hackathon teammate, want to talk about a project, or have a problem worth searching? Here&apos;s

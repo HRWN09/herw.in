@@ -13,9 +13,11 @@ import {
   FlagCheckered,
   GithubLogo,
   Graph,
+  House,
   InstagramLogo,
   LinkedinLogo,
   MagnifyingGlass,
+  Path,
   PawPrint,
   SpeakerHigh,
   SpeakerSlash,
@@ -23,9 +25,10 @@ import {
   Waves,
   type Icon,
 } from "@phosphor-icons/react";
+import { usePathname, useRouter } from "next/navigation";
 import { profile } from "@/content/site";
 import { LogoMark } from "@/components/Logo";
-import { emit, useExperience } from "./Experience";
+import { emit, emitThere, useExperience } from "./Experience";
 
 type Group = "Go to" | "Do" | "Open";
 type Command = {
@@ -39,9 +42,6 @@ type Command = {
   run: () => void;
 };
 
-function go(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
 function open(url: string) {
   window.open(url, "_blank", "noopener");
 }
@@ -55,21 +55,25 @@ export function CommandPalette() {
   const returnFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
 
+  const router = useRouter();
+  const path = usePathname();
+
   const commands = useMemo<Command[]>(
     () => [
-      { id: "top", group: "Go to", label: "The hunter", hint: "Back to the A* chase", keywords: "top home hero chase", Icon: Crosshair, run: () => go("top") },
-      { id: "about", group: "Go to", label: "About Herwin", hint: "Journey and résumé", keywords: "resume education", Icon: Briefcase, run: () => go("about") },
-      { id: "work", group: "Go to", label: "Work", hint: "Everything I've built", keywords: "projects", Icon: Briefcase, run: () => go("work") },
-      { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, run: () => go("kadalcast") },
-      { id: "neuropath", group: "Go to", label: "NeuroPath", hint: "Teaching A* to search less", keywords: "project search heuristic ml", Icon: Graph, run: () => go("neuropath") },
-      { id: "vetdiagno", group: "Go to", label: "VetDiagno", hint: "Three models, one web app", keywords: "project animals ml", Icon: PawPrint, run: () => go("vetdiagno") },
-      { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => go("lab") },
-      { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse", Icon: Crosshair, run: () => go("reverse") },
-      { id: "prize", group: "Go to", label: "After Dark", hint: "Neon city and player card", keywords: "prize reward score", Icon: Trophy, run: () => go("prize") },
-      { id: "skills", group: "Go to", label: "Skills", hint: "The draggable skill graph", keywords: "about stack graph", Icon: Graph, run: () => go("skills") },
-      { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", Icon: GithubLogo, run: () => go("activity") },
-      { id: "practice", group: "Go to", label: "DSA practice", hint: "Live LeetCode stats", keywords: "leetcode stats", Icon: ChartBar, run: () => go("practice") },
-      { id: "contact", group: "Go to", label: "Contact", hint: "Email and socials", keywords: "hire email reach", Icon: EnvelopeSimple, run: () => go("contact") },
+      { id: "top", group: "Go to", label: "Home", hint: "The hunter, me and my links", keywords: "top hero chase hunter start", Icon: House, run: () => router.push("/") },
+      { id: "about", group: "Go to", label: "About Herwin", hint: "Who I am, and my résumé", keywords: "resume education cv", Icon: Briefcase, run: () => router.push("/#about") },
+      { id: "journey", group: "Go to", label: "Journey", hint: "From 2024 to now", keywords: "experience timeline education", Icon: Path, run: () => router.push("/#journey") },
+      { id: "work", group: "Go to", label: "Projects", hint: "Everything I've built", keywords: "work projects", Icon: Briefcase, run: () => router.push("/#work") },
+      { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, run: () => router.push("/kadalcast") },
+      { id: "neuropath", group: "Go to", label: "NeuroPath", hint: "Teaching A* where to look", keywords: "project search heuristic ml", Icon: Graph, run: () => router.push("/neuropath") },
+      { id: "vetdiagno", group: "Go to", label: "VetDiagno", hint: "431 animals, three models", keywords: "project animals ml", Icon: PawPrint, run: () => router.push("/vetdiagno") },
+      { id: "skills", group: "Go to", label: "Skills", hint: "What I work with", keywords: "about stack graph tools", Icon: Graph, run: () => router.push("/#skills") },
+      { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => router.push("/lab") },
+      { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse lab", Icon: Crosshair, run: () => router.push("/lab#reverse") },
+      { id: "prize", group: "Go to", label: "After Dark", hint: "Neon city and player card", keywords: "prize reward score", Icon: Trophy, run: () => router.push("/lab#prize") },
+      { id: "practice", group: "Go to", label: "DSA practice", hint: "Live LeetCode stats", keywords: "leetcode stats", Icon: ChartBar, run: () => router.push("/lab#practice") },
+      { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", keywords: "code commits", Icon: GithubLogo, run: () => router.push("/lab#activity") },
+      { id: "contact", group: "Go to", label: "Contact", hint: "Email and socials", keywords: "hire email reach links", Icon: EnvelopeSimple, run: () => router.push("/#contact") },
       {
         id: "copy-email",
         group: "Do",
@@ -91,8 +95,13 @@ export function CommandPalette() {
         keywords: "lab game astar dijkstra",
         Icon: FlagCheckered,
         run: () => {
-          go("lab");
-          window.setTimeout(() => emit("race"), 500);
+          if (path === "/lab") {
+            router.push("/lab#lab");
+            window.setTimeout(() => emit("race"), 500);
+          } else {
+            emitThere("race");
+            router.push("/lab");
+          }
         },
       },
       { id: "secrets", group: "Do", label: "Secrets found", hint: `${unlocked.length} of 6 so far`, keywords: "achievements trophies", Icon: Trophy, run: () => emit("open-secrets") },
@@ -110,7 +119,7 @@ export function CommandPalette() {
       { id: "instagram", group: "Open", label: "Instagram", hint: "The less serious side", Icon: InstagramLogo, external: true, run: () => open(profile.instagram) },
       { id: "leetcode", group: "Open", label: "LeetCode", hint: profile.leetcodeHandle, Icon: Code, external: true, run: () => open(profile.leetcode) },
     ],
-    [soundOn, toggleSound, toast, play, unlocked.length],
+    [soundOn, toggleSound, toast, play, unlocked.length, router, path],
   );
 
   const results = useMemo(() => {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { blockFrag, blockVert, blurFrag, brightFrag, finalFrag, floorFrag, floorVert, MALPE, screenVert } from "./shaders";
+import { blurFrag, brightFrag, finalFrag, screenVert } from "@/components/story/shaders";
+import { blockFrag, blockVert, floorFrag, floorVert, MALPE } from "./shaders";
 import { WORD_BITS, WORD_H, WORD_W } from "./word";
 
 const GRID = 112;
@@ -148,6 +149,7 @@ export async function createSea(section: HTMLElement, stageEl: HTMLElement, canv
   } catch {
     return null;
   }
+  renderer.resetState(); // the canvas may have been drawn on before this page was hidden and shown again
   const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const n = field.cells.length;

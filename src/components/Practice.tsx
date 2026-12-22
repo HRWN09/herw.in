@@ -166,7 +166,7 @@ export function Practice() {
       aria-labelledby="practice-title"
       className="scroll-mt-20 bg-paper py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="page">
         <Title id="practice-title" lines={["DSA practice"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
         <p className="mt-4 max-w-[55ch] text-lg leading-relaxed text-ink-soft">
           Working through the core patterns in Python. Follow my progress on LeetCode.

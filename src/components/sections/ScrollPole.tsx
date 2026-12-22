@@ -2,19 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const STOPS = [
-  { id: "top", label: "Hunter" },
-  { id: "about", label: "About" },
-  { id: "work", label: "KadalCast" },
-  { id: "neuropath", label: "NeuroPath" },
-  { id: "vetdiagno", label: "VetDiagno" },
-  { id: "lab", label: "Lab" },
-  { id: "reverse", label: "Reverse Hunt" },
-  { id: "skills", label: "Skills" },
-  { id: "practice", label: "Practice" },
-  { id: "activity", label: "GitHub activity" },
-  { id: "contact", label: "Contact" },
-];
+export type Stop = { id: string; label: string };
 
 /**
  * The page's scroll bar on desktop: a dotted rail with a hollow square per
@@ -22,13 +10,13 @@ const STOPS = [
  * Native scrolling (wheel, keys, touch) is untouched; on touch devices the
  * browser's own overlay bar is used instead.
  */
-export function ScrollPole() {
+export function ScrollPole({ stops: list }: { stops: Stop[] }) {
   const railRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const [ticks, setTicks] = useState<{ id: string; label: string; at: number }[]>([]);
   const [hover, setHover] = useState<string | null>(null);
-  const [current, setCurrent] = useState("top");
+  const [current, setCurrent] = useState(list[0].id);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -39,7 +27,7 @@ export function ScrollPole() {
     let thumbH = 40;
     let dragging: { startY: number; startScroll: number } | null = null;
     let stops: { id: string; top: number }[] = [];
-    let currentId = "top";
+    let currentId = list[0].id;
 
     const metrics = () => {
       const doc = document.documentElement;
@@ -56,7 +44,7 @@ export function ScrollPole() {
       thumb.style.transform = `translateY(${y}px)`;
       // The section whose top has passed the upper third of the screen is the current one.
       const probe = window.scrollY + window.innerHeight / 3;
-      let id = stops[0]?.id ?? "top";
+      let id = stops[0]?.id ?? list[0].id;
       for (const s of stops) if (s.top <= probe) id = s.id;
       if (id !== currentId) {
         currentId = id;
@@ -72,11 +60,11 @@ export function ScrollPole() {
       const { max, trackH, doc } = metrics();
       thumbH = Math.max(36, Math.round(trackH * (window.innerHeight / doc.scrollHeight)));
       thumb.style.height = `${thumbH}px`;
-      stops = STOPS.map((s) => {
+      stops = list.map((s) => {
         const el = document.getElementById(s.id);
         return { id: s.id, top: el ? el.getBoundingClientRect().top + window.scrollY : 0 };
       });
-      setTicks(STOPS.map((s, i) => ({ ...s, at: Math.min(1, stops[i].top / max) })));
+      setTicks(list.map((s, i) => ({ ...s, at: Math.min(1, stops[i].top / max) })));
       paint();
     };
 
@@ -126,13 +114,13 @@ export function ScrollPole() {
       window.removeEventListener("resize", layout);
       ro.disconnect();
     };
-  }, []);
+  }, [list]);
 
   return (
     <>
       {/* Inverting layer: white marks that read on both the night hero and the light pages.
           The blend sits on the fixed element itself so it mixes with the page, not an isolated layer. */}
-      <div ref={railRef} aria-hidden="true" className="scroll-pole fixed top-24 right-2 bottom-6 z-40 w-4 cursor-pointer mix-blend-difference">
+      <div ref={railRef} aria-hidden="true" className="scroll-pole fixed top-6 right-2 bottom-6 z-40 w-4 cursor-pointer mix-blend-difference">
         <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[repeating-linear-gradient(to_bottom,#ffffffb0_0_1px,transparent_1px_4px)]" />
         {ticks.map((t) => (
           <button
@@ -154,7 +142,7 @@ export function ScrollPole() {
         />
       </div>
       {/* The hunter rides in the thumb (not inverted, so it stays orange). */}
-      <div aria-hidden="true" className="scroll-pole pointer-events-none fixed top-24 right-2 bottom-6 z-40 w-4">
+      <div aria-hidden="true" className="scroll-pole pointer-events-none fixed top-6 right-2 bottom-6 z-40 w-4">
         <div ref={dotRef} className="absolute top-0 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#ff6a3d] shadow-[0_0_10px_#ff6a3d]" />
         {hover && (
           <span

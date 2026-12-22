@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, CloudRain, Command, Buildings, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
+import { ArrowUpRight, CloudRain, Buildings, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
 import { launchPads, motion, tricks } from "@/lib/hunter";
 import { search } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
 import { achievements } from "@/content/site";
-import { emit, useExperience, useSeekEvent } from "@/components/experience/Experience";
+import { emitThere, useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
-import { LogoMark } from "@/components/Logo";
 import { Title } from "@/components/Title";
 import { lensGlsl } from "./lens.glsl";
 import { waterGlsl } from "./water.glsl";
@@ -113,7 +114,8 @@ export function NightHero() {
   const weatherBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const [weather, setWeather] = useState<Weather>("rain");
   const [gl, setGl] = useState(true);
-  const { unlock, play, unlocked, setPaletteOpen, neon, setNeon } = useExperience();
+  const router = useRouter();
+  const { unlock, play, unlocked, neon, setNeon } = useExperience();
   const unlockRef = useRef(unlock);
   const playRef = useRef(play);
 
@@ -142,6 +144,7 @@ export function NightHero() {
       setGl(false);
       return;
     }
+    renderer.resetState(); // the canvas may have been drawn on before this page was hidden and shown again
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     renderer.shadowMap.enabled = !coarse;
@@ -1155,7 +1158,7 @@ export function NightHero() {
       id="top"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className="edge-frame relative h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
+      className="relative isolate h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
     >
       <canvas
         ref={canvasRef}
@@ -1166,47 +1169,7 @@ export function NightHero() {
 
       <div hidden aria-hidden="true" ref={quip}
         className="pointer-events-none absolute top-0 left-0 z-[5] whitespace-nowrap rounded-2xl rounded-bl-sm border border-white/25 bg-black/85 px-3 py-1.5 text-sm font-medium text-white" />
-      {/* Top: navigation capsule and command bar capsule (both drawn as liquid glass). */}
-      <nav aria-label="Main" className="absolute top-[max(28px,3vh)] left-[var(--edge)] z-10">
-        <div ref={(el) => void (controlRefs.current[0] = el)} className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}>
-          {/* Phones: just the logo (the sections are one tap away in Menu). Desktop: mark, then links. */}
-          <a href="#top" aria-label="Hrwn09, top" className="flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 sm:pr-1">
-            <LogoMark className="size-8 shrink-0" tone="night" />
-            <span className="font-display text-sm font-light tracking-[0.08em] uppercase sm:hidden">Hrwn09</span>
-          </a>
-          {[
-            { href: "#top", label: "Hunter", active: true },
-            { href: "#about", label: "About" },
-            { href: "#work", label: "Work" },
-            { href: "#lab", label: "Lab" },
-            { href: "#contact", label: "Contact" },
-          ].map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              aria-current={l.active ? "location" : undefined}
-              className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors max-md:px-2 max-sm:text-sm ${
-                l.active ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
-              } max-sm:hidden`}
-            >
-              {l.label}
-            </a>
-          ))}
-        </div>
-      </nav>
-
-      <div className="absolute top-[max(28px,3vh)] right-[var(--edge)] z-10 flex flex-col items-end gap-3">
-        <button
-          ref={(el) => void (controlRefs.current[1] = el)}
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className={`inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-medium ${capsule}`}
-        >
-          <Command size={16} aria-hidden="true" />
-          <span className="max-sm:hidden">Command bar</span>
-          <span className="sm:hidden">Menu</span>
-          <kbd className="rounded border border-white/30 px-1.5 text-xs max-sm:hidden">/</kbd>
-        </button>
+      <div className="absolute top-[max(28px,3vh)] right-[var(--page-r)] z-10 max-[899px]:hidden">
         <div className="text-right text-sm text-white/70 max-sm:hidden">
           <p>
             Times caught: <span ref={caughtRef} className="font-semibold text-white">0</span>
@@ -1221,7 +1184,7 @@ export function NightHero() {
       </div>
 
       {/* The copy. Thin, wide type in the spirit of a field study. */}
-      <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--edge)] z-10 max-w-[min(40rem,calc(100%-2*var(--edge)))]">
+      <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--page-l)] z-10 max-w-[min(40rem,calc(100%-var(--page-l)-var(--page-r)))]">
         <Title
           as="h1"
           id="hero-title"
@@ -1249,14 +1212,14 @@ export function NightHero() {
             {neon ? "Neon on" : "Neon off"}
           </button>
           <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink max-sm:order-last max-sm:basis-full">Tap the floor</span>
-          {complete && <a className="underline underline-offset-4" href="#prize">My card</a>}
+          {complete && <Link className="underline underline-offset-4" href="/lab#prize">My card</Link>}
           <a hidden={xray || unlocked.length === achievements.length} href="#about" className="underline underline-offset-4">About & résumé</a>
         </div>
         <p ref={statusRef} aria-live="polite" className="sr-only" />
       </div>
 
       {/* Bottom: weather capsule and the main call to action. */}
-      <div className="absolute bottom-[max(28px,3vh)] left-[var(--edge)] z-10">
+      <div className="absolute bottom-[max(28px,3vh)] left-[var(--page-l)] z-10">
         <div
           ref={(el) => void (controlRefs.current[2] = el)}
           role="radiogroup"
@@ -1287,13 +1250,13 @@ export function NightHero() {
         </div>
       </div>
 
-      <div className="absolute right-[var(--edge)] bottom-[max(28px,3vh)] z-10">
+      <div className="absolute right-[var(--page-r)] bottom-[max(28px,3vh)] z-10">
         <button
           ref={(el) => void (controlRefs.current[3] = el)}
           type="button"
           onClick={() => {
-            document.getElementById("lab")?.scrollIntoView();
-            window.setTimeout(() => emit("race"), 600);
+            emitThere("race");
+            router.push("/lab");
           }}
           aria-label="Race the algorithms"
           className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-[360px]:pl-1.5 max-sm:text-base ${capsule}`}

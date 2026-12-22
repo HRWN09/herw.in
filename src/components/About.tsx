@@ -6,14 +6,14 @@ import { Title } from "@/components/Title";
 export function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="cv bg-sheet">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-24 pb-16 sm:px-6 lg:grid-cols-2">
+      <div className="page grid gap-x-14 gap-y-8 pt-24 pb-20 sm:pt-32 lg:grid-cols-[1.25fr_1fr]">
         <div>
-          <Title id="about-title" lines={["Herwin Ian Quadras"]} className="font-display text-2xl uppercase sm:text-4xl" />
-          <p className="mt-4 text-ink-soft">B.Tech in AI &amp; Data Science at NMAM Institute of Technology, 2024 to 2028</p>
+          <Title id="about-title" lines={["Herwin", "Ian Quadras"]} className="font-display text-[2rem] leading-[1.08] uppercase sm:text-6xl xl:text-7xl 2xl:text-[5.4rem]" />
+          <p className="mt-6 text-lg text-ink-soft">B.Tech in AI &amp; Data Science at NMAM Institute of Technology, 2024 to 2028</p>
         </div>
         <div>
-          <p className="max-w-[52ch] text-lg leading-relaxed print:hidden">I like turning algorithms into things you can try. The orange dot above is one: it hunts your cursor with A*. Lately I&apos;ve been teaching models to forecast heatwaves in the Arabian Sea.</p>
-          <nav aria-label="Profile" className="mt-6 flex flex-wrap items-center gap-5">
+          <p className="max-w-[46ch] text-xl leading-relaxed sm:text-2xl sm:leading-relaxed print:hidden">I like turning algorithms into things you can try. The orange dot above is one: it hunts your cursor with A*. Lately I&apos;ve been teaching models to forecast heatwaves in the Arabian Sea.</p>
+          <nav aria-label="Profile" className="mt-8 flex flex-wrap items-center gap-5">
             <button className="glass-signal min-h-12 rounded-full px-5 font-semibold" onClick={() => window.print()}>Print / save résumé</button>
             <a href={profile.linkedin} className="text-pen-ink hover:underline">LinkedIn ↗</a>
             <a href={profile.github} className="text-pen-ink hover:underline">GitHub ↗</a>

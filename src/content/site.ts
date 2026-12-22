@@ -18,14 +18,62 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/herwin-ian-quadras-7a248a371/",
 };
 
+/** Every page, in menu order. */
+export const pages = [
+  { href: "/", label: "Home", hint: "Me, my work and my links" },
+  { href: "/kadalcast", label: "KadalCast", hint: "The sea, 28 days ahead" },
+  { href: "/neuropath", label: "NeuroPath", hint: "Teaching A* where to look" },
+  { href: "/vetdiagno", label: "VetDiagno", hint: "431 animals, three models" },
+  { href: "/lab", label: "Lab", hint: "Races, games and practice" },
+] as const;
+
+/** The timeline. Months are when each repository was created. */
+export const milestones = [
+  {
+    date: "2024",
+    title: "NMAM Institute",
+    story: "Started a B.Tech in AI and Data Science.",
+    points: ["At NMAM Institute of Technology until 2028", "117 LeetCode problems solved so far", "Practising trees, graphs and heaps"],
+    href: "/lab#practice",
+  },
+  {
+    date: "Feb 2026",
+    title: "VetDiagno",
+    story: "Disease prediction for animals, built with my college group.",
+    points: ["Three scikit-learn models that vote", "8 species and 28 diseases, from 431 records", "Flask API, React app, Google sign-in", "Gemini reads symptoms written in plain words"],
+    href: "/vetdiagno",
+  },
+  {
+    date: "Sep 2026",
+    title: "NeuroPath",
+    story: "Can A* learn where to look?",
+    points: ["Turned a network simulator into a graph to search", "Trained a small PyTorch model to guess the distance left", "137 states opened where Dijkstra needs 973", "FastAPI and Cytoscape.js demo"],
+    href: "/neuropath",
+  },
+  {
+    date: "Dec 2026",
+    title: "herw.in",
+    story: "A pathfinding experiment you can play.",
+    points: ["An A* hunter that chases your cursor", "Four algorithms racing through one maze", "Rain, snow and glass written in shaders"],
+    href: "/lab",
+  },
+  {
+    date: "Dec 2026",
+    title: "KadalCast",
+    story: "Heatwave forecasts for the Arabian Sea.",
+    points: ["45 years of satellite data, 28 days ahead", "Scores 0.44 where LightGBM scores 0.30", "10.6 KB on a phone, offline, in Kannada and English", "Updates itself every day"],
+    href: "/kadalcast",
+  },
+];
+
 // The skill graph: projects are hubs, skills attach to the projects that used them.
-export const skillGraph = {
+export const skillGraph: { projects: { id: string; short?: string; line: string; href: string; skills: string[] }[] } = {
   projects: [
-    { id: "KadalCast", line: "Heatwave forecasts for the sea", skills: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"] },
-    { id: "NeuroPath", line: "Learned A* for attack paths", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
-    { id: "VetDiagno", line: "Disease prediction for animals", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
-    { id: "herw.in", line: "This site, rain and all", skills: ["Next.js", "React", "TypeScript", "Three.js", "Tailwind CSS"] },
-    { id: "DSA practice", line: "LeetCode in three languages", skills: ["Python", "C++", "Java"] },
+    { id: "KadalCast", line: "Heatwave forecasts for the sea", href: "/kadalcast", skills: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"] },
+    { id: "NeuroPath", line: "Learned A* for attack paths", href: "/neuropath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
+    { id: "VetDiagno", line: "Disease prediction for animals", href: "/vetdiagno", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
+    { id: "herw.in", line: "This site, rain and all", href: "/lab", skills: ["Next.js", "React", "TypeScript", "Three.js", "Tailwind CSS"] },
+    { id: "DSA practice", short: "DSA", line: "LeetCode in three languages", href: "/lab#practice", skills: ["Python", "C++", "Java"] },
   ],
 };
 
@@ -75,6 +123,29 @@ export const neuropath = {
   name: "NeuroPath",
   tagline:
     "A* search with a learned heuristic, for planning attack paths through simulated networks.",
+  intro:
+    "A search that learned where to look. To plan an attack on a network, A* needs h(n): a guess at how far it still has to go. Here a small neural network makes that guess.",
+  // The cheapest route on the test network, as found by all three planners.
+  route: [
+    "Break into the web server",
+    "Scan from there: six more machines show up",
+    "Get into the first target",
+    "Become its administrator",
+    "Get into a machine one network further in",
+    "Scan again: the last nine show up",
+    "Get into the second target",
+    "Become its administrator",
+  ],
+  runs: [
+    { title: "states opened by Dijkstra", body: "It has no guess to go on, so it works outwards in every direction until it reaches the goal. Each block is one situation it had to check." },
+    { title: "opened by A*, with my guess", body: "I wrote a rule for how far is left. Now the search leans the right way and skips whole sides of the field." },
+    { title: "opened by A*, with a learned guess", body: "The neural network guesses better than my rule, on a network it never saw while training." },
+  ],
+  facts: [
+    { title: "It learned on toy networks", body: "Training used small generated networks. This one, with 16 machines, was kept back for the test." },
+    { title: "Training is partly luck", body: "Retrained 104 times, it opened anywhere from 36 to 193 states. It beat my rule and found the cheapest route every time." },
+    { title: "You can watch it think", body: "A FastAPI and Cytoscape.js demo replays each attack path on the network, move by move." },
+  ],
   image: neuropathShot,
   imageAlt:
     "NeuroPath demo: a network graph with the attack path found by learned A*, next to a bar chart comparing planners.",
@@ -103,10 +174,18 @@ export const vetdiagno = {
   tagline: "Disease prediction for animals from their symptoms and vital signs.",
   image: vetdiagnoShot,
   imageAlt: "VetDiagno home screen with a Start Diagnosis button and live prediction stats.",
+  intro:
+    "Tell it the animal, the symptoms and the vital signs, and it names the diseases that fit. A college group project from 2026.",
+  // Records per species in dataset.csv.
+  herd: [["Dog", 75], ["Cat", 72], ["Cow", 68], ["Horse", 66], ["Sheep", 39], ["Goat", 39], ["Pig", 38], ["Rabbit", 34]] as [string, number][],
+  // The ensemble's first three answers for the patient below.
+  belief: [["Canine parvovirus", "60%"], ["Gut disease", "17%"], ["Respiratory", "6%"]] as [string, string][],
+  // The held-out record shown as the example patient.
+  patient: { name: "A Labrador, four years old", signs: "Fever, lethargy, vomiting and no appetite", since: "three days", temperature: "39.5°C" },
   facts: [
-    { value: "8", label: "species, from dogs and cats to cows and horses" },
-    { value: "28", label: "disease classes predicted" },
-    { value: "3", label: "models voting in the ensemble" },
+    { title: "Close, even when it misses", body: "The right answer was among its first three guesses for 80 of the 86." },
+    { title: "It needs more animals", body: "Nine of the 28 diseases have four records or fewer, so this is a study project and no replacement for a vet." },
+    { title: "It understands plain sentences", body: "Gemini turns a written description into symptoms, and explains the result afterwards." },
   ],
   points: [
     "scikit-learn ensemble of Random Forest, Extra Trees and Gradient Boosting",

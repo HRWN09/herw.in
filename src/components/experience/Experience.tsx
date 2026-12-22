@@ -41,6 +41,11 @@ export function useExperience() {
 export function emit(name: string) {
   window.dispatchEvent(new CustomEvent(`seek:${name}`));
 }
+/** For a signal meant for another page: kept until something there listens for it. */
+const waiting = new Set<string>();
+export function emitThere(name: string) {
+  waiting.add(name);
+}
 export function useSeekEvent(name: string, handler: () => void) {
   const ref = useRef(handler);
   useEffect(() => {
@@ -49,7 +54,12 @@ export function useSeekEvent(name: string, handler: () => void) {
   useEffect(() => {
     const fn = () => ref.current();
     window.addEventListener(`seek:${name}`, fn);
-    return () => window.removeEventListener(`seek:${name}`, fn);
+    // Once the page has arrived and settled.
+    const late = waiting.delete(name) ? window.setTimeout(fn, 800) : 0;
+    return () => {
+      window.clearTimeout(late);
+      window.removeEventListener(`seek:${name}`, fn);
+    };
   }, [name]);
 }
 
@@ -119,7 +129,7 @@ export function Experience({ children }: { children: ReactNode }) {
         // Defer side effects so they never run inside a state updater twice.
         queueMicrotask(() => {
           if (next.length === achievements.length) {
-            toast("6/6 · After Dark unlocked", "Visit the neon hero or get your card under Reverse Hunt.");
+            toast("All six found: After Dark is open", "The city on the home page glows, and your player card is in the Lab.");
           } else toast(`Secret found: ${a.title}`, `${next.length} of ${achievements.length} found`);
           play("unlock");
         });
@@ -194,7 +204,7 @@ export function Experience({ children }: { children: ReactNode }) {
       <CommandPalette />
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-4 left-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2"
+        className="pointer-events-none fixed bottom-4 left-[calc(var(--rail)+1rem)] z-50 flex max-w-[calc(100vw-var(--rail)-2rem)] flex-col gap-2"
       >
         {toasts.map((t) => (
           <div

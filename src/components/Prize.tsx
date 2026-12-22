@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { achievements } from "@/content/site";
 import { useExperience, emit } from "./experience/Experience";
 import { textCells } from "@/lib/pixelFont";
@@ -58,6 +59,7 @@ function drawCard(canvas: HTMLCanvasElement, name: string, score: number) {
 export function Prize({ score }: { score: number }) {
   const { unlocked, neon, setNeon, toast } = useExperience();
   const ready = achievements.every(a => unlocked.includes(a.id));
+  const router = useRouter();
   const [name, setName] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -99,7 +101,7 @@ export function Prize({ score }: { score: number }) {
             </label>
             <div className="mt-5 flex flex-wrap gap-3">
               <button className="glass-signal rounded-full px-5 py-3 font-semibold" onClick={download}>Download PNG</button>
-              <button className="lab-chip" onClick={() => { setNeon(true); document.getElementById("top")?.scrollIntoView(); }}>
+              <button className="lab-chip" onClick={() => { setNeon(true); router.push("/"); }}>
                 {neon ? "Visit neon city" : "Enter neon city"}
               </button>
             </div>

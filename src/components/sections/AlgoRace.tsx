@@ -306,8 +306,8 @@ export function AlgoRace() {
 
   return (
     <section id="lab" ref={sectionRef} aria-labelledby="lab-title" className="scroll-mt-20 border-y border-grid bg-sheet py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Title id="lab-title" lines={["Race the algorithms"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
+      <div className="page">
+        <Title as="h1" id="lab-title" lines={["Race the algorithms"]} className="font-display text-[1.7rem] leading-[1.1] tracking-[0.01em] uppercase sm:text-5xl" />
         <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-soft">
           Same maze, four ways to search it. They all expand cells at the same speed, so the one that
           explores the fewest cells finishes first.

@@ -49,10 +49,10 @@ async function Pushes() {
 export function Activity() {
   return (
     <section id="activity" aria-labelledby="activity-title" className="scroll-mt-20 border-y border-grid bg-sheet">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[2fr_3fr]">
+      <div className="page grid gap-8 py-16 lg:grid-cols-[2fr_3fr]">
         <div>
           <h2 id="activity-title" className="font-display text-2xl font-light uppercase">GitHub activity</h2>
-          <p className="mt-3 text-ink-soft">Latest public project pushes · UTC</p>
+          <p className="mt-3 text-ink-soft">Latest pushes to my public projects</p>
           <a className="mt-4 inline-block text-pen-ink hover:underline" href={profile.github}>@{profile.githubHandle} ↗</a>
         </div>
         <Suspense fallback={<p role="status">Loading GitHub updates…</p>}>
