@@ -43,3 +43,6 @@ next-env.d.ts
 # design review screenshots and browser tool output
 .design-review/
 .playwright-mcp/
+
+# files for me only: the photo and the résumé with my phone number
+/private/

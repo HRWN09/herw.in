@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  FileText,
   FlagCheckered,
   Graph,
   House,
@@ -20,7 +21,7 @@ import { useExperience, useSeekEvent } from "@/components/experience/Experience"
 import { HunterFace } from "./HunterFace";
 import { LogoMark } from "./Logo";
 
-const ICONS: Record<string, Icon> = { "/": House, "/kadalcast": Waves, "/neuropath": Graph, "/vetdiagno": PawPrint, "/lab": FlagCheckered };
+const ICONS: Record<string, Icon> = { "/": House, "/kadalcast": Waves, "/neuropath": Graph, "/vetdiagno": PawPrint, "/lab": FlagCheckered, "/resume": FileText };
 
 /**
  * The menu. A glass rail down the left side on computers, a slim bar across the

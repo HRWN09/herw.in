@@ -1,23 +1,27 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Copy, EnvelopeSimple, GoogleLogo } from "@phosphor-icons/react";
+import { ArrowUpRight, Copy, EnvelopeSimple, GoogleLogo, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useExperience } from "@/components/experience/Experience";
 import { Title } from "@/components/Title";
 import { profile } from "@/content/site";
 import type { Phase } from "./scene";
 
 type Maze = { write: (t: string) => void; send: () => void; edit: () => void; post: () => void; dispose: () => void };
-type App = "Gmail" | "your mail app" | "copy";
+type App = "Gmail" | "your mail app" | "copy" | "direct";
 
-/** Write a note, and its letters become a maze the hunter has to cross to reach the envelope. */
-export function Messenger({ as }: { as: "h1" | "h2" }) {
+/**
+ * Write a note, and its letters become a maze the hunter has to cross to reach the envelope.
+ * With `direct`, the site posts the note itself; otherwise the visitor's own mail app does.
+ */
+export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const firstRef = useRef<HTMLAnchorElement>(null);
+  const replyRef = useRef<HTMLInputElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
   const back = useRef(false); // returning to the box, so give it the keyboard
   const maze = useRef<Maze | null>(null);
@@ -25,6 +29,12 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
   const [phase, setPhase] = useState<Phase>("write");
   const [app, setApp] = useState<App>("Gmail");
   const [blocked, setBlocked] = useState(false);
+  const [reply, setReply] = useState(""); // where to answer
+  const [trap, setTrap] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [own, setOwn] = useState(!direct); // use the visitor's own mail app
+  const [trouble, setTrouble] = useState("");
+  const replyId = useId();
   const fieldId = useId(); // hidden pages stay mounted, so a fixed id could exist twice
   const { play } = useExperience();
   const live = useRef({ text, play });
@@ -81,11 +91,11 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
 
   useEffect(() => {
     // Each step swaps the buttons, so the keyboard has to be handed on.
-    if (phase === "ready") firstRef.current?.focus({ preventScroll: true });
+    if (phase === "ready") (firstRef.current ?? replyRef.current)?.focus({ preventScroll: true });
     if ((phase === "post" || phase === "thanks") && document.activeElement === document.body) againRef.current?.focus({ preventScroll: true });
     if (phase === "write" && back.current) fieldRef.current?.focus({ preventScroll: true });
     if (phase === "write") back.current = false;
-  }, [phase]);
+  }, [phase, own]);
 
   const write = (next: string) => {
     setText(next);
@@ -101,15 +111,38 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
     if (maze.current) maze.current.post();
     else setPhase("thanks");
   };
+  const postDirect = async () => {
+    if (posting) return;
+    setPosting(true);
+    setTrouble("");
+    let status = 0;
+    try {
+      const res = await fetch("/api/message", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text, from: reply, website: trap }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      status = res.status;
+    } catch {}
+    setPosting(false);
+    if (status === 200) return posted("direct");
+    if (status === 400) return setTrouble("That email address doesn't look right. Check it and post again.");
+    setTrouble(status === 429 ? "That's a lot of notes for one hour. Send this one from your own app." : "It didn't go through. Your note is safe: send it from your own app.");
+    setOwn(true);
+  };
   const again = () => {
     back.current = true;
     setBlocked(false);
+    setOwn(!direct);
+    setTrouble("");
     write("");
     setPhase("write");
   };
   const change = () => {
     back.current = true;
     setBlocked(false);
+    setTrouble("");
     maze.current?.edit();
     setPhase("write");
   };
@@ -138,7 +171,7 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
       <div className="page relative grid items-end gap-x-14 gap-y-4 lg:grid-cols-[1.25fr_1fr]">
         <Title as={as} id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
         <p className="max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-          Write me something. Your letters become the maze, and my A* has to get through them to reach my inbox.
+          Got an internship, or something you need built? Write to me. Your letters become the maze, and my A* has to get through them to reach my inbox.
         </p>
       </div>
 
@@ -180,9 +213,52 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
           </form>
         ) : (
           <div className="messenger-bar messenger-done glass-panel">
-            {phase === "ready" ? (
+            {phase === "ready" && !own ? (
+              <form
+                className="messenger-reply"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  postDirect();
+                }}
+              >
+                <label htmlFor={replyId} className="text-lg font-semibold">
+                  All packed. Where should I reply?
+                </label>
+                <input
+                  ref={replyRef}
+                  id={replyId}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                  value={reply}
+                  placeholder="you@example.com"
+                  aria-describedby={trouble ? `${replyId}-trouble` : undefined}
+                  onChange={(e) => setReply(e.target.value)}
+                />
+                <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+                <button type="submit" disabled={posting} className="glass-signal inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold">
+                  <PaperPlaneTilt size={18} weight="fill" aria-hidden="true" />
+                  {posting ? "Posting" : "Post it"}
+                </button>
+                <span className="messenger-other">
+                  <button type="button" onClick={() => setOwn(true)}>
+                    Use my own mail app
+                  </button>
+                  <button type="button" onClick={change}>
+                    Change it
+                  </button>
+                </span>
+                {trouble && (
+                  <p id={`${replyId}-trouble`} role="alert" className="basis-full pb-1 text-signal-ink">
+                    {trouble}
+                  </p>
+                )}
+              </form>
+            ) : phase === "ready" ? (
               <>
-                <p className="text-lg font-semibold">{blocked ? "Copying is blocked here. Pick an app instead." : "All packed. What should post it?"}</p>
+                <p role={trouble ? "alert" : undefined} className="max-w-[44ch] text-lg font-semibold">{blocked ? "Copying is blocked here. Pick an app instead." : trouble || "All packed. What should post it?"}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <a ref={firstRef} href={`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`} target="_blank" rel="noopener noreferrer" onClick={() => posted("Gmail")} className={choice}>
                     <GoogleLogo size={18} weight="bold" aria-hidden="true" />
@@ -204,7 +280,15 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
             ) : (
               <>
                 <p className="text-lg">
-                  <span className="font-semibold">Last step:</span> {app === "copy" ? `it's copied, so paste it into an email to ${profile.email}.` : `press send in ${app}, and it's on its way to me.`}
+                  {app === "direct" ? (
+                    <>
+                      <span className="font-semibold">Posted.</span> It&apos;s on its way to my inbox. I&apos;ll reply to {reply}.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">Last step:</span> {app === "copy" ? `it's copied, so paste it into an email to ${profile.email}.` : `press send in ${app}, and it's on its way to me.`}
+                    </>
+                  )}
                 </p>
                 <button ref={againRef} type="button" onClick={again} className={choice}>
                   Write another
@@ -214,7 +298,7 @@ export function Messenger({ as }: { as: "h1" | "h2" }) {
           </div>
         )}
         <p role="status" className="sr-only">
-          {phase === "run" ? "The hunter is crossing your message." : phase === "ready" ? "Your message is packed. Choose an app to send it." : ""}
+          {phase === "run" ? "The hunter is crossing your message." : phase === "ready" ? "Your message is packed." : ""}
         </p>
       </div>
     </div>

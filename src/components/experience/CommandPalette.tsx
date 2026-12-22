@@ -9,6 +9,7 @@ import {
   Copy,
   Crosshair,
   EnvelopeSimple,
+  FileText,
   FlagCheckered,
   GithubLogo,
   Graph,
@@ -60,7 +61,8 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(
     () => [
       { id: "top", group: "Go to", label: "Home", hint: "The hunter, me and my links", keywords: "top hero chase hunter start", Icon: House, run: () => router.push("/") },
-      { id: "about", group: "Go to", label: "About Herwin", hint: "Who I am, and my résumé", keywords: "resume education cv", Icon: Briefcase, run: () => router.push("/#about") },
+      { id: "about", group: "Go to", label: "About Herwin", hint: "Who I am", keywords: "education bio", Icon: Briefcase, run: () => router.push("/#about") },
+      { id: "resume", group: "Go to", label: "Résumé", hint: "One page, ready to download", keywords: "resume cv hire intern internship freelance pdf", Icon: FileText, run: () => router.push("/resume") },
       { id: "journey", group: "Go to", label: "Journey", hint: "From 2024 to now", keywords: "experience timeline education", Icon: Path, run: () => router.push("/#journey") },
       { id: "work", group: "Go to", label: "Projects", hint: "Everything I've built", keywords: "work projects", Icon: Briefcase, run: () => router.push("/#work") },
       { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, run: () => router.push("/kadalcast") },

@@ -1193,7 +1193,7 @@ export function NightHero() {
           className="pointer-events-auto w-fit font-display text-[1.75rem] leading-[1.1] tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
         />
         <p className="mt-4 max-w-[30rem] text-base leading-relaxed text-white/75 sm:text-lg">
-          I’m Herwin Ian Quadras. I build search algorithms and ML apps.{" "}
+          I’m Herwin Ian Quadras. I build search algorithms and ML apps, and I’m open to internships and freelance work.{" "}
           <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>
           <span className="sm:hidden">Tap the floor to send the hunter.</span>
         </p>
@@ -1213,7 +1213,7 @@ export function NightHero() {
           </button>
           <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink max-sm:order-last max-sm:basis-full">Tap the floor</span>
           {complete && <Link className="underline underline-offset-4" href="/lab#prize">My card</Link>}
-          <a hidden={xray || unlocked.length === achievements.length} href="#about" className="underline underline-offset-4">About & résumé</a>
+          <Link hidden={xray} href="/resume" className="underline underline-offset-4">See my résumé</Link>
         </div>
         <p ref={statusRef} aria-live="polite" className="sr-only" />
       </div>

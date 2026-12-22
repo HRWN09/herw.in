@@ -1,41 +1,35 @@
 # herw.in
 
-**You can run. My A\* will find you.** The portfolio of Hrwn09, built around the thing I like most: search algorithms.
+**You can run. My A\* will find you.** My portfolio, built around the thing I like most: search algorithms.
 
-**Live:** https://herw-in.vercel.app
+**Live:** https://www.herw.in
 
-**Built with:** Next.js 16 (App Router, Cache Components) · Tailwind CSS v4 · TypeScript · Canvas 2D · Phosphor icons
+**Built with:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Three.js, Tailwind CSS v4
 
 ## What's on it
 
-- **The hunter.** The hero is graph paper with **HRWN09** spelled in wall blocks. An A\* hunter chases your cursor in real time, re-planning about ten times a second around the letters. The text block is an invisible wall, so it never runs under the copy. On a phone, tap to send it.
-- **Race the algorithms.** A\*, Greedy best-first, Dijkstra and depth-first race on the same maze at the same expansion speed, then a summary explains who won and why. Or draw your own path (mouse, touch or arrow keys) and see if it's optimal.
-- **Skill graph.** A small force-directed physics simulation: projects pull in the skills they used. Drag the nodes.
-- **Command bar.** Press `/` or `Ctrl/Cmd + K` to jump anywhere, copy the email, start the race or open a profile.
-- **Six secrets.** Hidden achievements (escape the hunter for 10 seconds, draw an optimal path, type the handle...). Progress is saved in your browser.
-- **Live LeetCode stats** and heatmap, cached hourly. **Contact** by email, LinkedIn, Instagram, GitHub or LeetCode.
-- **Sound** is off by default and synthesized with Web Audio (no files).
-- **Accessible:** every interaction has a keyboard path, reduced motion swaps the live chase for a still solved search, both themes pass WCAG AA contrast.
-
-## Editing content
-
-Everything a visitor reads is in [`src/content/site.ts`](src/content/site.ts): links, projects, the skill graph and the list of secrets.
+- **Home.** An A\* hunter chases your cursor in real time around the letters of HRWN09. Change the weather between snow, rain and clear.
+- **A page for every project.** [KadalCast](https://www.herw.in/kadalcast), [NeuroPath](https://www.herw.in/neuropath) and [VetDiagno](https://www.herw.in/vetdiagno) each tell their story as you scroll, then say what was hard, what went wrong and what comes next.
+- **KadalCast on a phone.** `/kadalcast/phone` is the real app: about 10 KB, in Kannada and English, and it opens with no signal. It reads the forecast that KadalCast publishes every day.
+- **Lab.** A\*, Greedy best-first, Dijkstra and depth-first search race through the same maze. Or draw your own path and see if it's the shortest.
+- **Résumé.** One A4 page, on screen and as a PDF.
+- **Say hi.** Your message becomes a maze, and the hunter has to cross it to reach my inbox.
+- **Six secrets**, a command bar (`/` or `Ctrl/Cmd + K`), and sound made with Web Audio, off by default.
+- **Accessible.** Everything works from the keyboard, reduced motion is respected, and the pages still work without WebGL.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm run build   # production build
+npm run build && npm start
 ```
 
-## Structure
+| Setting | What it does |
+| --- | --- |
+| `RESEND_API_KEY` | Optional. Lets the contact page send messages straight to my inbox through [Resend](https://resend.com). Without it, the page opens the visitor's own mail app. Rebuild after changing it. |
 
-```
-src/app/                       layout, page, design tokens, icon, social preview image
-src/components/sections/       HunterHero, AlgoRace, SkillGraph, Skills, PathRail
-src/components/experience/     shared state: secrets, sound, toasts, command bar, copy email
-src/components/                Nav, Projects, Practice, Contact
-src/lib/                       pathfinding.ts (A*, Dijkstra, Greedy, DFS), pixelFont.ts, leetcode.ts
-src/content/site.ts            all the content
-```
+## Changing things
+
+- Words, links and project facts: [`src/content/site.ts`](src/content/site.ts)
+- The résumé: [`src/content/resume.ts`](src/content/resume.ts). Then, with the site running, `npm run resume` makes the PDF again. It stops if the text no longer fits one page.

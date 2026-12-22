@@ -4,6 +4,8 @@
 import neuropathShot from "@/assets/projects/neuropath.png";
 import vetdiagnoShot from "@/assets/projects/vetdiagno.png";
 
+export const site = "https://www.herw.in";
+
 export const profile = {
   name: "Hrwn09",
   shortName: "Hrwn09",
@@ -15,7 +17,7 @@ export const profile = {
   leetcodeHandle: "Hrwn09",
   email: "Hrwn.09@gmail.com",
   instagram: "https://www.instagram.com/herwin.__09/",
-  linkedin: "https://www.linkedin.com/in/herwin-ian-quadras-7a248a371/",
+  linkedin: "https://www.linkedin.com/in/hrwn09",
 };
 
 /** Every page, in menu order. */
@@ -25,10 +27,11 @@ export const pages = [
   { href: "/neuropath", label: "NeuroPath", hint: "Teaching A* where to look" },
   { href: "/vetdiagno", label: "VetDiagno", hint: "431 animals, three models" },
   { href: "/lab", label: "Lab", hint: "Races and games" },
+  { href: "/resume", label: "Résumé", hint: "One page, ready to download" },
   { href: "/contact", label: "Say hi", hint: "Write me a note, A* delivers it" },
 ] as const;
 
-/** The timeline. Months are when each repository was created. */
+/** The timeline. For projects, the month is when the repository was created. */
 export const milestones = [
   {
     date: "2024",
@@ -43,6 +46,13 @@ export const milestones = [
     story: "Disease prediction for animals, built with my college group.",
     points: ["Three scikit-learn models that vote", "8 species and 28 diseases, from 431 records", "Flask API, React app, Google sign-in", "Gemini reads symptoms written in plain words"],
     href: "/vetdiagno",
+  },
+  {
+    date: "Jun 2026",
+    title: "CGI",
+    story: "Eight weeks as an AI and data science intern in Bengaluru.",
+    points: ["Models that flag early failure risk", "Pipelines that turn raw fleet data into training data", "Dashboards for the maintenance team", "Deployed on Microsoft Azure"],
+    href: "/resume",
   },
   {
     date: "Sep 2026",
@@ -90,6 +100,14 @@ export type AchievementId = (typeof achievements)[number]["id"];
 
 export type ProjectLink = { label: string; href: string };
 
+/** "How I built it": the hard part, what went wrong, and what comes next, with one chart. */
+export type BuildStory = {
+  hard: string;
+  wrong: string;
+  next: string;
+  chart: { title: string; unit?: string; bars: { label: string; value: number; highlight?: boolean }[] };
+};
+
 export const kadalcast = {
   name: "KadalCast",
   intro:
@@ -107,7 +125,23 @@ export const kadalcast = {
     { title: "It runs itself", body: "Every day it pulls new NOAA satellite data, makes a forecast and commits it to GitHub." },
   ],
   stack: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"],
-  links: [{ label: "Code on GitHub", href: "https://github.com/HRWN09/kadalcast" }] as ProjectLink[],
+  links: [
+    { label: "Open phone version", href: "/kadalcast/phone" },
+    { label: "Code on GitHub", href: "https://github.com/HRWN09/kadalcast" },
+  ] as ProjectLink[],
+  // The story and its numbers are in the repo: docs/book/05_unet.md and docs/MODEL_CARD.md.
+  built: {
+    hard: "The sea I test on is warmer than the sea I train on. Heatwave days off Karnataka went from about 13 a year in the 1980s to 133 a year now, so a model that only learns the old sea gets the new one wrong.",
+    wrong: "My first model was at its best after four rounds of training, then got worse. It was memorising the cooler years. I trained a second one on seas I had warmed by random amounts, and on its own it was no better. But the two make different mistakes, and averaging them beat both.",
+    next: "Look below the surface. The model only sees how warm the top of the sea is, which is why it fades by week four. I'd also test the phone version at a real harbour, not only on a simulated 2G phone.",
+    chart: {
+      title: "Heatwave days a year on the Karnataka shelf",
+      bars: [
+        { label: "1982 to 1991", value: 13 },
+        { label: "2017 to 2026", value: 133, highlight: true },
+      ],
+    },
+  } as BuildStory,
   // Karnataka shelf forecast issued 20 Dec 2026; used when GitHub can't be reached.
   snapshot: {
     issued: "2026-12-20",
@@ -167,6 +201,20 @@ export const neuropath = {
     ],
   },
   links: [{ label: "Code on GitHub", href: "https://github.com/HRWN09/neuropath" }] as ProjectLink[],
+  built: {
+    hard: "Every network has a different number of machines, but a neural network needs the same number of inputs each time. So I describe a network by counts and shares, like how much of it has been found, and never machine by machine. That is why it works on a network bigger than any it trained on.",
+    wrong: "A learned guess can be too high, and then A* may miss the cheapest route. My hand-written rule never has that problem. I can't prove the learned one is safe, so I check its answers against Dijkstra. Luck matters too: the same training, run 104 times, gave very different searches.",
+    next: "Plan without seeing the whole map. Right now the planner knows every machine from the start. Next, it should keep a belief about what is hidden and update it after every scan.",
+    chart: {
+      title: "States opened on the unseen network",
+      bars: [
+        { label: "Luckiest training", value: 36 },
+        { label: "The one on this page", value: 137, highlight: true },
+        { label: "Unluckiest training", value: 193 },
+        { label: "My hand-written rule", value: 312 },
+      ],
+    },
+  } as BuildStory,
 };
 
 export const vetdiagno = {
@@ -194,6 +242,20 @@ export const vetdiagno = {
   ],
   stack: ["React", "TypeScript", "Flask", "scikit-learn", "Gemini API", "SQLite"],
   links: [{ label: "Code on GitHub", href: "https://github.com/HRWN09/VetDiagno" }] as ProjectLink[],
+  // Both scores: the Random Forest alone, on the repo's own data and augmentation, copied before or after the split.
+  built: {
+    hard: "431 animals is not much for 28 diseases, and nine of them have four records or fewer. We merged similar diseases into groups, then made extra training examples by changing real ones slightly.",
+    wrong: "At first it looked almost perfect. We had made those extra copies before splitting the data, so the test was full of near-copies of animals the model had already seen. Splitting first gave the honest score: about 70%.",
+    next: "Collect more real animals. No amount of tuning helps a disease the model has only met four times.",
+    chart: {
+      title: "The same model, scored two ways",
+      unit: "%",
+      bars: [
+        { label: "Copied first, then split", value: 98.8 },
+        { label: "Split first, then copied", value: 70.9, highlight: true },
+      ],
+    },
+  } as BuildStory,
 };
 
 export const stack = [

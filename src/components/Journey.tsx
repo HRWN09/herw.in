@@ -18,7 +18,7 @@ export function Journey() {
 
   return (
     <section id="journey" aria-label="My journey" className="page scroll-mt-16 border-b border-grid bg-sheet pt-4 pb-20">
-      <ol ref={ref} data-run={run || undefined} className="journey relative grid min-[72rem]:grid-cols-5">
+      <ol ref={ref} data-run={run || undefined} className="journey relative grid min-[72rem]:grid-cols-6">
         {milestones.map(({ date, title, story, points, href }, i) => (
           <li key={title} className="relative" style={{ "--i": i } as React.CSSProperties}>
             <Link href={href} className="group block pb-10 pl-8 min-[72rem]:pt-8 min-[72rem]:pr-8 min-[72rem]:pb-0 min-[72rem]:pl-0">

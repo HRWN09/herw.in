@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Lexend_Peta } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { brand } from "@/lib/brand";
 import { Experience } from "@/components/experience/Experience";
 import { SideRail } from "@/components/SideRail";
-import { profile } from "@/content/site";
+import { profile, site } from "@/content/site";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -18,13 +19,12 @@ const lexendPeta = Lexend_Peta({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.herw.in"),
+  metadataBase: new URL(site),
   title: { default: "Herwin Ian Quadras | AI & Data Science · HRWN09", template: "%s | Hrwn09" },
   description:
-    "Hrwn09 builds search algorithms, ML models and the apps around them. Try to outrun the A* hunter.",
+    "Herwin builds search algorithms, ML models and the apps around them. Open to AI/ML internships and freelance work.",
+  alternates: { canonical: "./" },
   openGraph: {
-    title: "Hrwn09",
-    description: "You can run. My A* will find you.",
     siteName: "herw.in",
     type: "website",
   },
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>
           </footer>
         </Experience>
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   );

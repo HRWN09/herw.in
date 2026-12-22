@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { NextDoor } from "@/components/NextDoor";
 import { PageTurn } from "@/components/PageTurn";
+import { BuildNotes } from "@/components/projects/BuildNotes";
 import { VetMore } from "@/components/projects/VetMore";
 import { ScrollPole } from "@/components/sections/ScrollPole";
+import { vetdiagno } from "@/content/site";
 import { VetStory } from "@/components/story/VetStory";
 
 export const metadata: Metadata = {
@@ -13,6 +15,7 @@ export const metadata: Metadata = {
 const stops = [
   { id: "vetdiagno", label: "The animals" },
   { id: "inside", label: "How it works" },
+  { id: "built", label: "How I built it" },
   { id: "next", label: "Next project" },
 ];
 
@@ -22,6 +25,7 @@ export default function Page() {
       <ScrollPole stops={stops} />
       <VetStory />
       <VetMore />
+      <BuildNotes story={vetdiagno.built} />
       <NextDoor to="kadalcast" />
     </PageTurn>
   );
