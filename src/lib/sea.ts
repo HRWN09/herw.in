@@ -55,7 +55,7 @@ function readNpz(file: Buffer, wanted: string[]) {
       const local = file.readUInt32LE(p + 42);
       const from = local + 30 + file.readUInt16LE(local + 26) + file.readUInt16LE(local + 28);
       const raw = file.subarray(from, from + packed);
-      const npy = method === 8 ? inflateRawSync(raw) : raw;
+      const npy = method === 8 ? inflateRawSync(raw, { maxOutputLength: 8_000_000 }) : raw;
       out.set(name, npy.subarray(10 + npy.readUInt16LE(8))); // skip the v1 .npy header
     }
     p += 46 + nameLen + file.readUInt16LE(p + 30) + file.readUInt16LE(p + 32);

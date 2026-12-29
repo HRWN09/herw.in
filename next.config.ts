@@ -27,6 +27,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The image resizer only takes pictures the site itself uses.
+  images: { localPatterns: [{ pathname: "/_next/static/**", search: "" }] },
+  // One address for the site: Vercel's spare one leads to the real one.
+  async redirects() {
+    return [
+      { source: "/:path*", has: [{ type: "host", value: "herw-in.vercel.app" }], destination: "https://www.herw.in/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
