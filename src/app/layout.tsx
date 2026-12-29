@@ -20,12 +20,12 @@ const lexendPeta = Lexend_Peta({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "Herwin Ian Quadras | AI & Data Science · HRWN09", template: "%s | Hrwn09" },
+  title: { default: `${profile.fullName} | AI & Data Science | ${profile.domain}`, template: `%s | ${profile.fullName}` },
   description:
-    "Herwin builds search algorithms, ML models and the apps around them. Open to AI/ML internships and freelance work.",
+    "herw.in is the portfolio of Herwin Ian Quadras (HRWN09): search algorithms, ML models and the apps around them. Open to AI/ML internships and freelance work.",
   alternates: { canonical: "./" },
   openGraph: {
-    siteName: "herw.in",
+    siteName: profile.domain,
     type: "website",
   },
 };
@@ -49,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SideRail />
           <main id="main">{children}</main>
           <footer className="page flex flex-col gap-2 border-t border-grid py-8 text-ink-soft sm:flex-row sm:justify-between">
-            <p>Built by {profile.shortName} with Next.js and a lot of A*</p>
+            <p>{profile.domain} is built by {profile.fullName} with Next.js and a lot of A*</p>
             <a href="https://github.com/HRWN09/herw.in" className="underline-offset-4 hover:text-ink hover:underline">
               Source on GitHub
             </a>

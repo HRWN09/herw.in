@@ -9,6 +9,7 @@ export const site = "https://www.herw.in";
 export const profile = {
   name: "Hrwn09",
   shortName: "Hrwn09",
+  fullName: "Herwin Ian Quadras",
   domain: "herw.in",
   location: "India",
   github: "https://github.com/HRWN09",

@@ -18,23 +18,46 @@ const stops = [
   { id: "contact", label: "Contact" },
 ];
 
-// Tells search engines who this site is about.
+// Tells search engines what this site is called and who it is about.
 const person = {
-  "@context": "https://schema.org",
   "@type": "Person",
-  name: "Herwin Ian Quadras",
-  alternateName: profile.name,
+  "@id": `${site}/#person`,
+  name: profile.fullName,
+  givenName: "Herwin",
+  familyName: "Quadras",
+  alternateName: ["Herwin", "Herwin Quadras", profile.name],
   url: site,
   description: "AI and Data Science student who builds search algorithms and machine learning apps. Open to internships and freelance work.",
   affiliation: { "@type": "CollegeOrUniversity", name: "NMAM Institute of Technology" },
   knowsAbout: ["Machine learning", "Data science", "Search algorithms", "Web development"],
   sameAs: [profile.github, profile.linkedin, profile.instagram, profile.leetcode],
 };
+const about = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${site}/#website`,
+      name: profile.domain,
+      alternateName: ["Herwin", profile.fullName, profile.name],
+      url: `${site}/`,
+      publisher: { "@id": person["@id"] },
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${site}/#page`,
+      url: site,
+      isPartOf: { "@id": `${site}/#website` },
+      mainEntity: { "@id": person["@id"] },
+    },
+    person,
+  ],
+};
 
 export default function Home() {
   return (
     <PageTurn>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(about).replace(/</g, "\\u003c") }} />
       <OldLinks />
       <ScrollPole stops={stops} />
       <NightHero />
