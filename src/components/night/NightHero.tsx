@@ -17,6 +17,7 @@ import { addSnow } from "./snow";
 import { Title } from "@/components/Title";
 import { lensGlsl } from "./lens.glsl";
 import { waterGlsl } from "./water.glsl";
+import { flowTo } from "@/components/experience/Choices";
 
 type Weather = "rain" | "snow" | "clear";
 const WEATHER: { id: Weather; label: string; Icon: Icon }[] = [
@@ -1146,7 +1147,11 @@ export function NightHero() {
       });
     });
 
-    const ro = new ResizeObserver(resize);
+    // A new size wipes the canvas, so it is drawn again right away instead of flashing empty.
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (running) frame(performance.now());
+    });
     ro.observe(section);
     if (copyRef.current) ro.observe(copyRef.current);
     controlRefs.current.forEach((el) => el && ro.observe(el));
@@ -1199,10 +1204,7 @@ export function NightHero() {
     const button = weatherBtns.current[i];
     const row = pill?.parentElement;
     if (!pill || !button || !row) return;
-    const fit = () => {
-      pill.style.width = `${button.offsetWidth}px`;
-      pill.style.translate = `${button.offsetLeft}px 0`;
-    };
+    const fit = () => flowTo(pill, button);
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(row);
@@ -1307,7 +1309,7 @@ export function NightHero() {
           onKeyDown={onWeatherKey}
           className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}
         >
-          <span ref={pillRef} aria-hidden="true" className="weather-pill" />
+          <span ref={pillRef} aria-hidden="true" className="flow weather-pill" />
           {WEATHER.map((x, i) => {
             const on = x.id === weather;
             return (

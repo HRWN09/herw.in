@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, ViewTransition } from "react";
 import {
   ArrowElbowDownLeft,
   ArrowUpRight,
@@ -30,6 +30,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { profile } from "@/content/site";
 import { Logo } from "@/components/Logo";
 import { emit, emitThere, useExperience } from "./Experience";
+import { createFluid, openerOf, openFrom, type Fluid } from "./fluid";
 
 type Group = "Go to" | "Do" | "Open";
 type Command = {
@@ -40,7 +41,9 @@ type Command = {
   keywords?: string;
   Icon: Icon;
   external?: boolean;
-  run: () => void;
+  /** Where it goes, for the ones that lead somewhere on this site. */
+  to?: string;
+  run?: () => void;
 };
 
 function open(url: string) {
@@ -52,10 +55,13 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [closing, setClosing] = useState(false);
+  const [leaving, startLeaving] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const fluid = useRef<Fluid | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const listId = useId();
 
   const router = useRouter();
@@ -63,20 +69,20 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(
     () => [
-      { id: "top", group: "Go to", label: "Home", hint: "Me, my work and my links", keywords: "top hero chase hunter start", Icon: House, run: () => router.push("/") },
-      { id: "about", group: "Go to", label: "About Herwin", hint: "Who I am", keywords: "education bio", Icon: Briefcase, run: () => router.push("/#about") },
-      { id: "resume", group: "Go to", label: "Résumé", hint: "One page, ready to download", keywords: "resume cv hire intern internship freelance pdf", Icon: FileText, run: () => router.push("/resume") },
-      { id: "journey", group: "Go to", label: "Journey", hint: "From 2024 to now", keywords: "experience timeline education", Icon: Path, run: () => router.push("/#journey") },
-      { id: "work", group: "Go to", label: "Projects", hint: "Everything I've built", keywords: "work projects", Icon: Briefcase, run: () => router.push("/#work") },
-      { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, run: () => router.push("/kadalcast") },
-      { id: "neuropath", group: "Go to", label: "NeuroPath", hint: "A search that learned where to look", keywords: "project search heuristic ml", Icon: Graph, run: () => router.push("/neuropath") },
-      { id: "vetdiagno", group: "Go to", label: "VetDiagno", hint: "431 animals, three models", keywords: "project animals ml", Icon: PawPrint, run: () => router.push("/vetdiagno") },
-      { id: "skills", group: "Go to", label: "Skills", hint: "What I work with", keywords: "about stack graph tools", Icon: Graph, run: () => router.push("/#skills") },
-      { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, run: () => router.push("/lab") },
-      { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse lab", Icon: Crosshair, run: () => router.push("/lab#reverse") },
-      { id: "prize", group: "Go to", label: "After Dark", hint: "Your metal card for the six secrets", keywords: "prize reward score", Icon: Trophy, run: () => router.push("/lab#prize") },
-      { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", keywords: "code commits", Icon: GithubLogo, run: () => router.push("/lab#activity") },
-      { id: "contact", group: "Go to", label: "Say hi", hint: "Write me a note", keywords: "contact hire email reach links message", Icon: EnvelopeSimple, run: () => router.push("/contact") },
+      { id: "top", group: "Go to", label: "Home", hint: "Me, my work and my links", keywords: "top hero chase hunter start", Icon: House, to: "/" },
+      { id: "about", group: "Go to", label: "About Herwin", hint: "Who I am", keywords: "education bio", Icon: Briefcase, to: "/#about" },
+      { id: "resume", group: "Go to", label: "Résumé", hint: "One page, ready to download", keywords: "resume cv hire intern internship freelance pdf", Icon: FileText, to: "/resume" },
+      { id: "journey", group: "Go to", label: "Journey", hint: "From 2024 to now", keywords: "experience timeline education", Icon: Path, to: "/#journey" },
+      { id: "work", group: "Go to", label: "Projects", hint: "Everything I've built", keywords: "work projects", Icon: Briefcase, to: "/#work" },
+      { id: "kadalcast", group: "Go to", label: "KadalCast", hint: "The sea, 28 days ahead", keywords: "kadal ocean heatwave forecast project ml", Icon: Waves, to: "/kadalcast" },
+      { id: "neuropath", group: "Go to", label: "NeuroPath", hint: "A search that learned where to look", keywords: "project search heuristic ml", Icon: Graph, to: "/neuropath" },
+      { id: "vetdiagno", group: "Go to", label: "VetDiagno", hint: "431 animals, three models", keywords: "project animals ml", Icon: PawPrint, to: "/vetdiagno" },
+      { id: "skills", group: "Go to", label: "Skills", hint: "What I work with", keywords: "about stack graph tools", Icon: Graph, to: "/#skills" },
+      { id: "lab", group: "Go to", label: "Lab", hint: "Four algorithms, one maze", keywords: "race algorithms game", Icon: FlagCheckered, to: "/lab" },
+      { id: "reverse", group: "Go to", label: "Reverse Hunt", hint: "Catch the AI", keywords: "hunt game reverse lab", Icon: Crosshair, to: "/lab#reverse" },
+      { id: "prize", group: "Go to", label: "After Dark", hint: "Your metal card for the six secrets", keywords: "prize reward score", Icon: Trophy, to: "/lab#prize" },
+      { id: "activity", group: "Go to", label: "GitHub activity", hint: "Recent project pushes", keywords: "code commits", Icon: GithubLogo, to: "/lab#activity" },
+      { id: "contact", group: "Go to", label: "Say hi", hint: "Write me a note", keywords: "contact hire email reach links message", Icon: EnvelopeSimple, to: "/contact" },
       {
         id: "copy-email",
         group: "Do",
@@ -97,14 +103,10 @@ export function CommandPalette() {
         hint: "Jump to the lab and start",
         keywords: "lab game astar dijkstra",
         Icon: FlagCheckered,
+        to: path === "/lab" ? "/lab#lab" : "/lab",
         run: () => {
-          if (path === "/lab") {
-            router.push("/lab#lab");
-            window.setTimeout(() => emit("race"), 500);
-          } else {
-            emitThere("race");
-            router.push("/lab");
-          }
+          if (path === "/lab") window.setTimeout(() => emit("race"), 500);
+          else emitThere("race");
         },
       },
       { id: "secrets", group: "Do", label: "Secrets found", hint: `${unlocked.length} of 6 so far`, keywords: "achievements trophies", Icon: Trophy, run: () => emit("open-secrets") },
@@ -122,7 +124,7 @@ export function CommandPalette() {
       { id: "instagram", group: "Open", label: "Instagram", hint: "The less serious side", Icon: InstagramLogo, external: true, run: () => open(profile.instagram) },
       { id: "leetcode", group: "Open", label: "LeetCode", hint: profile.leetcodeHandle, Icon: Code, external: true, run: () => open(profile.leetcode) },
     ],
-    [soundOn, toggleSound, toast, play, unlocked.length, router, path],
+    [soundOn, toggleSound, toast, play, unlocked.length, path],
   );
 
   const results = useMemo(() => {
@@ -146,9 +148,32 @@ export function CommandPalette() {
     requestAnimationFrame(() => (touch ? dialogRef : inputRef).current?.focus({ preventScroll: true }));
     return () => {
       document.body.style.overflow = prevOverflow;
-      returnFocus.current?.focus?.();
+      returnFocus.current?.focus?.({ preventScroll: true });
     };
   }, [paletteOpen]);
+
+  // The menu button turns into the menu, so while it is open the button itself is gone.
+  useLayoutEffect(() => {
+    if (!paletteOpen || !dialogRef.current) return;
+    const panel = createFluid(dialogRef.current);
+    const button = openerOf("menu");
+    fluid.current = panel;
+    opener.current = button;
+    panel.open(button);
+    if (button) button.style.opacity = "0";
+    return () => {
+      panel.stop();
+      if (button) button.style.opacity = "";
+    };
+  }, [paletteOpen]);
+
+  // Fewer results make a smaller menu.
+  useLayoutEffect(() => fluid.current?.reshape(), [results.length]);
+
+  // On phones no link to the other pages is on screen, so get them ready while the menu is being read.
+  useEffect(() => {
+    if (paletteOpen) for (const c of commands) if (c.to && !c.to.includes("#")) router.prefetch(c.to);
+  }, [paletteOpen, commands, router]);
 
   // Keep the active row in view while moving with the keyboard.
   useEffect(() => {
@@ -157,17 +182,37 @@ export function CommandPalette() {
 
   if (!paletteOpen) return null;
 
-  // It folds away first, then it's gone. Running a command skips that: the next page is already coming.
-  const close = () => {
-    if (closing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setPaletteOpen(false);
+  /** It flows back into its button first, then it's gone. */
+  const close = (then?: () => void) => {
+    if (closing || leaving) return;
     setClosing(true);
+    if (opener.current) opener.current.style.opacity = "";
+    fluid.current?.close(opener.current, () => {
+      setPaletteOpen(false);
+      then?.();
+    });
   };
   const runAt = (i: number) => {
     const cmd = results[i];
-    if (!cmd || closing) return;
-    setPaletteOpen(false);
-    cmd.run();
+    if (!cmd || closing || leaving) return;
+    const { to, run } = cmd;
+    if (to && to.split("#")[0] !== path) {
+      // Another page: it opens out of the menu, which stays until that page is here.
+      openFrom(to.includes("#") ? null : dialogRef.current);
+      run?.();
+      startLeaving(() => {
+        router.push(to);
+        setPaletteOpen(false);
+      });
+    } else if (to || cmd.id === "secrets") {
+      close(() => {
+        run?.();
+        if (to) router.push(to);
+      });
+    } else {
+      run?.();
+      close();
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -199,22 +244,21 @@ export function CommandPalette() {
   let lastGroup = "";
 
   return (
-    <div
-      data-closing={closing || undefined}
-      className="bar-veil fixed inset-0 z-50 flex items-start justify-center bg-[#05070a]/45 px-3 pt-[10vh] sm:px-4 sm:pt-[12vh]"
-      onMouseDown={close}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command bar"
-        tabIndex={-1}
-        onAnimationEnd={(e) => closing && e.target === e.currentTarget && setPaletteOpen(false)}
-        className="bar glass-panel flex max-h-[78vh] outline-none w-full max-w-xl flex-col overflow-hidden rounded-[22px]"
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={onKeyDown}
-      >
+    <ViewTransition exit="menu-out" default="none">
+      <div data-closing={closing || undefined} className="bar-veil fixed inset-0 z-50 flex items-start justify-center bg-[#05070a]/45" onMouseDown={() => close()}>
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command bar"
+          aria-busy={leaving}
+          tabIndex={-1}
+          className="bar relative flex w-full max-w-xl flex-col rounded-[22px] outline-none"
+          onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={onKeyDown}
+        >
+          <div data-shell="" className="glass-panel absolute inset-0 rounded-[22px]" />
+          <div data-fill="" className="relative flex min-h-0 flex-col rounded-[22px] [clip-path:inset(0_round_22px)]">
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <Logo className="w-16 shrink-0 max-sm:w-14" />
           <label className="glass flex h-12 flex-1 items-center gap-2.5 rounded-full px-4 focus-within:ring-2 focus-within:ring-pen/60">
@@ -243,7 +287,7 @@ export function CommandPalette() {
           </label>
           <button
             type="button"
-            onClick={close}
+            onClick={() => close()}
             className="glass grid h-9 shrink-0 place-items-center rounded-full px-3 text-xs font-semibold text-ink-soft pointer-coarse:size-12 pointer-coarse:px-0"
             aria-label="Close command bar"
           >
@@ -263,7 +307,7 @@ export function CommandPalette() {
             lastGroup = c.group;
             const on = i === active;
             return (
-              <li key={c.id} role="presentation">
+              <li key={c.id} role="presentation" className="bar-row" style={{ "--n": Math.min(i, 9) } as React.CSSProperties}>
                 {header && <p className="px-3 pt-3 pb-1.5 text-xs font-semibold text-ink-soft">{header}</p>}
                 <div
                   id={`${listId}-${c.id}`}
@@ -272,7 +316,7 @@ export function CommandPalette() {
                   onMouseMove={() => setActive(i)}
                   onClick={() => runAt(i)}
                   className={`relative flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] px-3 transition-colors ${
-                    on ? "bg-ink/[0.07]" : ""
+                    on ? (leaving ? "animate-pulse bg-ink/15" : "bg-ink/[0.07]") : ""
                   }`}
                 >
                   <span
@@ -308,7 +352,9 @@ export function CommandPalette() {
             Press <kbd className="rounded border border-ink/15 px-1">/</kbd> anywhere
           </span>
         </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </ViewTransition>
   );
 }

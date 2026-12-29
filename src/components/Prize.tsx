@@ -135,7 +135,7 @@ export function Prize({ score }: { score: number }) {
           )}
           {!flat && (
             <button type="button" aria-pressed={over} className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold" onClick={() => setOver(!over)}>
-              <ArrowsClockwise size={19} aria-hidden="true" />
+              <ArrowsClockwise size={19} aria-hidden="true" className="spin-on" style={{ rotate: over ? "180deg" : "0deg" }} />
               Turn it over
             </button>
           )}

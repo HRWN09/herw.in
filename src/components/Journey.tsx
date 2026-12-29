@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { milestones } from "@/content/site";
 
-/** The timeline. The hunter travels it once and stops at the newest project. */
+/**
+ * The timeline. On a phone the hunter stays at one height on the screen and the list
+ * slides past it; on a wide screen it runs along the top once. The path reaches exactly
+ * from the first stop to the last, so it always comes to rest on the newest project.
+ */
 export function Journey() {
   const ref = useRef<HTMLOListElement>(null);
   const [run, setRun] = useState(false);
@@ -18,7 +22,7 @@ export function Journey() {
 
   return (
     <section id="journey" aria-label="My journey" className="page scroll-mt-16 bg-linear-to-b from-sheet from-60% to-paper pt-4 pb-20">
-      <ol ref={ref} data-run={run || undefined} className="journey relative grid min-[72rem]:grid-cols-6">
+      <ol ref={ref} data-run={run || undefined} className="journey relative grid">
         {milestones.map(({ date, title, story, points, href }, i) => (
           <li key={title} className="relative" style={{ "--i": i } as React.CSSProperties}>
             <Link href={href} className="group block pb-10 pl-8 min-[72rem]:pt-8 min-[72rem]:pr-8 min-[72rem]:pb-0 min-[72rem]:pl-0">
@@ -37,8 +41,12 @@ export function Journey() {
             </ul>
           </li>
         ))}
-        <li aria-hidden="true" className="journey-line" />
-        <li aria-hidden="true" className="journey-dot" />
+        <li aria-hidden="true" className="journey-walk">
+          <span className="journey-line">
+            <span className="journey-tail" />
+          </span>
+          <span className="journey-dot" />
+        </li>
       </ol>
     </section>
   );

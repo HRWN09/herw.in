@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react";
 import { profile } from "@/content/site";
 import { useExperience } from "./Experience";
+import { Swap } from "./Swap";
 
 export function CopyEmail() {
   const { toast, play } = useExperience();
@@ -26,10 +27,12 @@ export function CopyEmail() {
     <button
       type="button"
       onClick={copy}
-      className="glass-signal inline-flex min-h-12 min-w-40 items-center justify-center gap-2 rounded-full px-6 font-semibold"
+      className="glass-signal inline-flex min-h-12 items-center rounded-full px-6 font-semibold"
     >
-      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-      {copied ? "Copied" : "Copy email"}
+      <Swap on={copied}>
+        {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {copied ? "Copied" : "Copy email"}
+      </Swap>
     </button>
   );
 }

@@ -6,6 +6,8 @@ import { useExperience } from "@/components/experience/Experience";
 import { Title } from "@/components/Title";
 import { profile } from "@/content/site";
 import type { Phase } from "./scene";
+import { Reshape } from "@/components/experience/Reshape";
+import { Swap } from "@/components/experience/Swap";
 
 type Maze = { write: (t: string) => void; send: () => void; edit: () => void; post: () => void; dispose: () => void };
 type App = "Gmail" | "your mail app" | "copy" | "direct";
@@ -180,9 +182,11 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
       </div>
 
       <div className="page relative">
+        <Reshape inside=".messenger" on={writing ? "write" : phase === "ready" ? `ready ${own}` : phase} className="messenger-glass glass-panel">
         {writing ? (
           <form
-            className="messenger-bar glass-panel"
+            data-fresh=""
+            className="messenger-bar"
             onSubmit={(e) => {
               e.preventDefault();
               send();
@@ -205,14 +209,14 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
               }}
             />
             <button type="submit" disabled={!text.trim() || phase !== "write"} className="glass-signal inline-flex min-h-12 shrink-0 items-center gap-3 rounded-full py-1.5 pr-1.5 pl-6 font-semibold">
-              {phase === "write" ? "Send it" : "On its way"}
+              <Swap on={phase === "write"}>{phase === "write" ? "Send it" : "On its way"}</Swap>
               <span className="grid size-9 place-items-center rounded-full bg-white text-[#0b0f14]">
                 <ArrowUpRight size={18} aria-hidden="true" />
               </span>
             </button>
           </form>
         ) : (
-          <div className="messenger-bar messenger-done glass-panel">
+          <div data-fresh="" className="messenger-bar messenger-done">
             {phase === "ready" && !own ? (
               <form
                 className="messenger-reply"
@@ -240,7 +244,7 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
                 <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                 <button type="submit" disabled={posting} className="glass-signal inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold">
                   <PaperPlaneTilt size={18} weight="fill" aria-hidden="true" />
-                  {posting ? "Posting" : "Post it"}
+                  <Swap on={posting}>{posting ? "Posting" : "Post it"}</Swap>
                 </button>
                 <span className="messenger-other">
                   <button type="button" onClick={() => setOwn(true)}>
@@ -297,6 +301,7 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
             )}
           </div>
         )}
+        </Reshape>
         <p role="status" className="sr-only">
           {phase === "run" ? "Your message is on its way." : phase === "ready" ? "Your message is packed." : ""}
         </p>

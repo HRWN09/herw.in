@@ -11,11 +11,12 @@ import {
   type ReactNode,
 } from "react";
 import { achievements, type AchievementId } from "@/content/site";
+import { followLinks } from "./fluid";
 import { followLight } from "./light";
 import { playSound, type SoundName } from "./sound";
 import { CommandPalette } from "./CommandPalette";
 
-type Toast = { id: number; title: string; body?: string; leaving?: boolean };
+type Toast = { id: number; title: string; body?: string; leaving?: boolean; low: boolean };
 
 type ExperienceCtx = {
   unlocked: AchievementId[];
@@ -89,6 +90,7 @@ export function Experience({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const hydrated = useRef(false);
   const soundRef = useRef(false);
+  const paletteRef = useRef(false);
 
   useEffect(() => {
     const saved = load();
@@ -115,7 +117,9 @@ export function Experience({ children }: { children: ReactNode }) {
 
   const toast = useCallback((title: string, body?: string) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-2), { id, title, body }]);
+    // On phones notes drop in under the top bar, but below the menu while that is open. They stay where they appeared.
+    const low = paletteRef.current && window.innerWidth < 860;
+    setToasts((t) => [...t.slice(-2), { id, title, body, low }]);
     window.setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x))), 4200);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
@@ -150,6 +154,8 @@ export function Experience({ children }: { children: ReactNode }) {
 
   // Every glass control lights up under the finger or cursor.
   useEffect(followLight, []);
+  // The next page opens out of the link that was touched.
+  useEffect(followLinks, []);
 
   // Global keys: "/" or Ctrl/Cmd+K opens the command bar; typing the handle unlocks a secret.
   useEffect(() => {
@@ -160,6 +166,7 @@ export function Experience({ children }: { children: ReactNode }) {
         target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !inField)) {
         e.preventDefault();
+        paletteRef.current = true;
         setPaletteOpen(true);
         unlock("palette");
         return;
@@ -177,6 +184,7 @@ export function Experience({ children }: { children: ReactNode }) {
 
   const openPalette = useCallback(
     (open: boolean) => {
+      paletteRef.current = open;
       setPaletteOpen(open);
       if (open) unlock("palette");
     },
@@ -192,21 +200,22 @@ export function Experience({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <CommandPalette />
-      <div
-        aria-live="polite"
-        className={`pointer-events-none fixed right-4 left-[calc(var(--rail)+1rem)] z-50 flex flex-col items-center gap-2 ${paletteOpen ? "bottom-4" : "bottom-4 max-[859px]:top-20 max-[859px]:bottom-auto"}`}
-      >
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            data-leaving={t.leaving || undefined}
-            className="toast-in glass-panel rounded-[1.4rem] px-5 py-3 text-center"
-          >
-            <p className="font-semibold">{t.title}</p>
-            {t.body && <p className="text-sm text-ink-soft">{t.body}</p>}
-          </div>
-        ))}
-      </div>
+      {[false, true].map((low) => (
+        <div
+          key={String(low)}
+          aria-live="polite"
+          className={`pointer-events-none fixed right-4 bottom-4 left-[calc(var(--rail)+1rem)] z-50 flex flex-col items-center gap-2 ${low ? "" : "max-[859px]:top-20 max-[859px]:bottom-auto"}`}
+        >
+          {toasts
+            .filter((t) => t.low === low)
+            .map((t) => (
+              <div key={t.id} data-leaving={t.leaving || undefined} className="toast-in glass-panel rounded-[1.4rem] px-5 py-3 text-center">
+                <p className="font-semibold">{t.title}</p>
+                {t.body && <p className="text-sm text-ink-soft">{t.body}</p>}
+              </div>
+            ))}
+        </div>
+      ))}
     </Ctx.Provider>
   );
 }

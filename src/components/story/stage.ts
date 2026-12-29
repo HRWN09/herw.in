@@ -289,7 +289,11 @@ export function createStage(o: StageOptions) {
     };
     section.addEventListener("pointermove", onMove);
     section.addEventListener("pointerleave", onLeave);
-    const ro = new ResizeObserver(resize);
+    // A new size wipes the canvas, so it is drawn again right away instead of flashing empty.
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (running) frame(performance.now());
+    });
     ro.observe(stageEl);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;

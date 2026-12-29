@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { neuropath } from "@/content/site";
+import { Choices } from "@/components/experience/Choices";
 
 // Recorded benchmark totals from the public NeuroPath results, as [Dijkstra, hand-written A*, learned A*].
 const RUNS = [
@@ -228,13 +229,7 @@ export function SearchField() {
           dot is one state a planner had to open. The counts are measured{run === 2 ? " on a 16-host network the model never saw in training" : ""}; the
           layout is a sketch.
         </p>
-        <div className="flex gap-2" role="group" aria-label="Network size">
-          {RUNS.map((r, i) => (
-            <button key={r.name} type="button" className="lab-chip glass" aria-pressed={run === i} onClick={() => setRun(i)}>
-              {r.name}
-            </button>
-          ))}
-        </div>
+        <Choices label="Network size" items={RUNS.map((r) => r.name)} value={run} onPick={setRun} />
       </figcaption>
     </figure>
   );

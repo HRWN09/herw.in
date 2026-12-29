@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { advance, cols, initial, limit, route, rows, walls } from "@/lib/reverse";
 import { useExperience } from "./experience/Experience";
+import { Swap } from "./experience/Swap";
 import { Prize } from "./Prize";
 import { Title } from "@/components/Title";
 
@@ -64,7 +65,7 @@ export function ReverseHunt() {
             <div className="mt-7 flex flex-wrap items-center gap-5">
               <button type="button" className="glass-signal min-h-12 rounded-full px-6 font-semibold"
                 onClick={() => { setGame(initial); board.current?.focus({ preventScroll: true }); }}>
-                {done ? "Play again" : game.steps || game.route.length ? "Reset hunt" : "Start hunt"}
+                <Swap on={done ? "again" : game.steps || game.route.length ? "reset" : "start"}>{done ? "Play again" : game.steps || game.route.length ? "Reset hunt" : "Start hunt"}</Swap>
               </button>
               <p className="tabular-nums text-ink-soft">Best {best} pts</p>
             </div>

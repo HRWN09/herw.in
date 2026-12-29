@@ -5,6 +5,7 @@ import { ArrowsClockwise, FlagCheckered } from "@phosphor-icons/react";
 import { ALGOS, makeGrid, neighbors, search, type Algo, type Grid, type SearchResult } from "@/lib/pathfinding";
 import { useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { Title } from "@/components/Title";
+import { Swap } from "@/components/experience/Swap";
 
 const COLS = 23;
 const ROWS = 15;
@@ -325,14 +326,14 @@ export function AlgoRace() {
             className="glass-signal inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
           >
             <FlagCheckered size={18} aria-hidden="true" />
-            {racing ? "Racing" : standings ? "Race again" : "Start the race"}
+            <Swap on={racing ? "racing" : standings ? "again" : "start"}>{racing ? "Racing" : standings ? "Race again" : "Start the race"}</Swap>
           </button>
           <button
             type="button"
             onClick={() => setSeed((s) => s + 1)}
             className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold"
           >
-            <ArrowsClockwise size={18} aria-hidden="true" />
+            <ArrowsClockwise size={18} aria-hidden="true" className="spin-on" style={{ rotate: `${(seed % 1000) * 180}deg` }} />
             New maze
           </button>
           <label className="lab-control glass">Walls
