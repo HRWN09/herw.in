@@ -44,7 +44,7 @@ export type StoryScene = {
   /** flights[k] takes the blocks from forms[k] to forms[k + 1]. */
   flights: Flight[];
   flash: string;
-  path: (narrow: boolean) => Path;
+  path: (narrow: boolean, short: boolean) => Path;
   rest: number;
   labels: Label[];
   /** Thin bars lying on the floor, such as the links of a network. */

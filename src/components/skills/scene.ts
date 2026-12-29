@@ -29,8 +29,14 @@ const centred = (n: number) => Array.from({ length: n }, (_, i) => (i % 2 ? (i +
 function plan(narrow: boolean, wide = 1): Plan {
   const n = SKILLS.length;
   if (narrow) {
-    const skills = SKILLS.map((_, i) => ({ x: centred(3)[i % 3] * 11, z: -15 + Math.floor(i / 3) * 8.4 }));
-    return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 1.5) * 9.4, 13, -19)), scale: 0.62 };
+    // A row of tall stacks needs more floor in front of the row behind it, or it would cover that row's names.
+    const rows: number[] = [];
+    for (let i = 0; i < n; i += 3) {
+      const tall = Math.max(...SKILLS.slice(i, i + 3).map((s) => s.used.length));
+      rows.push(rows.length ? rows[rows.length - 1] + 7.2 + tall * 1.9 : -17);
+    }
+    const skills = SKILLS.map((_, i) => ({ x: centred(3)[i % 3] * 11, z: rows[Math.floor(i / 3)] }));
+    return { skills, icons: PROJECTS.map((_, i) => new THREE.Vector3((i - 1.5) * 9.4, 13, -21)), scale: 0.62 };
   }
   const back = Math.ceil(n / 2);
   const row = [centred(back), centred(n - back)];
@@ -69,15 +75,10 @@ const MODELS: Bit[][] = [
   ],
   // VetDiagno: the dog
   SPECIES[0].blocks(75).map((v) => cube(v.x * 0.92, v.y * 0.92 - 3, v.z * 0.92, v.color, 0.87)),
-  // herw.in: the site's mark, a route across a tile that ends at the hunter
-  Array.from({ length: 64 }, (_, i) => {
-    const x = i % 8;
-    const y = Math.floor(i / 8);
-    const route = (y === 1 && x < 4) || (x === 3 && y < 5 && y > 0) || (y === 4 && x > 2 && x < 6) || (x === 5 && y > 3 && y < 7) || (y === 6 && x === 5);
-    const dot = x === 6 && y === 6;
-    const corner = (x % 7 === 0 && y % 7 === 0);
-    return corner ? null : cube(x - 3.5, y - 3.2, dot ? 0.5 : route ? 0.35 : 0, dot ? "#ff6a3d" : route ? "#1a2230" : "#dfe5ec");
-  }).filter((b): b is Bit => !!b),
+  // herw.in: the bolt from the logo
+  ["......#.", ".....##.", "....##..", "...##...", "..#####.", ".#####..", "...##...", "..##....", ".##.....", ".#......"].flatMap((row, i) =>
+    [...row].flatMap((c, x) => (c === "#" ? [0, 1].map((z) => cube((x - 3.5) * 0.92, (4.5 - i) * 0.92, (z - 0.5) * 0.92, z ? "#eef2f7" : "#b9c3d1", 0.87)) : [])),
+  ),
 ];
 
 const vert = /* glsl */ `
@@ -165,7 +166,7 @@ export function createSkills(section: HTMLElement, stageEl: HTMLElement, canvas:
     const rail = stageEl.clientWidth >= 900 ? 92 / stageEl.clientWidth : 0; // the menu covers this much on the left
     arrange();
     const shot = narrow
-      ? { t: [0, 1.5, 0] as [number, number, number], az: 0, el: 0.86, w: 39, h: 57, cx: 0.5, cy: 0.52, fw: 0.98, fh: 0.96 }
+      ? { t: [0, 1.5, 0] as [number, number, number], az: 0, el: 0.9, w: 39, h: 64, cx: 0.5, cy: 0.5, fw: 0.98, fh: 0.96 }
       : { t: [0, 9.6, 0] as [number, number, number], az: 0, el: 0.34, w: 84 * wide, h: 38, cx: 0.5 + rail / 2, cy: 0.52, fw: 0.96 - rail, fh: 0.9 };
     return [[0, shot], [1, shot]];
   };

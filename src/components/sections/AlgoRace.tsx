@@ -118,6 +118,7 @@ export function AlgoRace() {
   const [seed, setSeed] = useState(20261205);
   const gridRef = useRef<Grid>(makeGrid(COLS, ROWS, 20261205));
   const resultsRef = useRef<Record<Algo, SearchResult> | null>(null);
+  const boardsRef = useRef<HTMLDivElement>(null);
   const boardRefs = useRef<Record<Algo, HTMLCanvasElement | null>>({ astar: null, greedy: null, dijkstra: null, dfs: null });
   const youRef = useRef<HTMLCanvasElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -212,6 +213,9 @@ export function AlgoRace() {
       return;
     }
     setRacing(true);
+    // On a phone the four boards are further down: take the visitor there, or they'd miss the race.
+    const boards = boardsRef.current;
+    if (boards && boards.getBoundingClientRect().top > window.innerHeight * 0.55) boards.scrollIntoView({ behavior: "smooth", block: "start" });
     const res = resultsRef.current;
     const c = colors();
     const g = gridRef.current;
@@ -331,19 +335,19 @@ export function AlgoRace() {
             <ArrowsClockwise size={18} aria-hidden="true" />
             New maze
           </button>
-          <label className="lab-control">Walls
+          <label className="lab-control glass">Walls
             <select disabled={racing} value={density} onChange={e => setDensity(Number(e.target.value))}>
               <option value="0.12">Sparse</option>
               <option value="0.28">Classic</option>
               <option value="0.36">Dense</option>
             </select>
           </label>
-          <label className="lab-control">Speed
+          <label className="lab-control glass">Speed
             <select disabled={racing} defaultValue="1" onChange={e => { speed.current = Number(e.target.value); }}>
               <option value="0.5">½×</option><option value="1">1×</option><option value="3">3×</option>
             </select>
           </label>
-          <label className="lab-control">Your pick
+          <label className="lab-control glass">Your pick
             <select disabled={racing || !!standings} value={pick} onChange={e => setPick(e.target.value)}>
               <option value="">Predict winner</option>
               {ALGOS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
@@ -360,7 +364,8 @@ export function AlgoRace() {
           <div>
             <h3 className="text-xl font-bold">Your turn</h3>
             <p className="mt-1 text-ink-soft">
-              Drag from the orange dot to the ring, or click the board and use the arrow keys. Backspace undoes a step.
+              <span className="pointer-coarse:hidden">Drag from the orange dot to the ring, or click the board and use the arrow keys. Backspace undoes a step.</span>
+              <span className="hidden pointer-coarse:inline">Draw with your finger from the orange dot to the ring. Go back over your line to undo it.</span>
             </p>
             <div className="mt-4 w-full">
               <canvas
@@ -397,7 +402,7 @@ export function AlgoRace() {
           </div>
 
           {/* The four racers */}
-          <div className="grid grid-cols-2 gap-x-5 gap-y-6">
+          <div ref={boardsRef} className="grid scroll-mt-24 grid-cols-2 gap-x-5 gap-y-6">
             {ALGOS.map(({ id, label: name, blurb }) => {
               const place = standings?.findIndex((s) => s.algo === id) ?? -1;
               const s = standings?.find((x) => x.algo === id);

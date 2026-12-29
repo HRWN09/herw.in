@@ -43,7 +43,7 @@ export function NeuroStory() {
           A simulated company network. The orange light is an attacker taking the cheapest route from the internet to the two
           machines that matter.
         </p>
-        <ol className="mt-6 space-y-1.5 max-md:hidden">
+        <ol className="mt-6 space-y-1.5 max-md:hidden short:hidden">
           {neuropath.route.map((move, i) => (
             <li
               key={move}
@@ -54,7 +54,7 @@ export function NeuroStory() {
             </li>
           ))}
         </ol>
-        <p className="mt-5 min-h-[3.2em] font-medium md:hidden" aria-hidden="true">
+        <p className="mt-5 min-h-[3.2em] font-medium md:hidden short:block" aria-hidden="true">
           {step ? `${step} of 8. ${neuropath.route[step - 1]}` : "Eight moves, starting at the internet"}
         </p>
       </Track>

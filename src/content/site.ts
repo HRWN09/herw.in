@@ -25,11 +25,11 @@ export const profile = {
 export const pages = [
   { href: "/", label: "Home", hint: "Me, my work and my links" },
   { href: "/kadalcast", label: "KadalCast", hint: "The sea, 28 days ahead" },
-  { href: "/neuropath", label: "NeuroPath", hint: "Teaching A* where to look" },
+  { href: "/neuropath", label: "NeuroPath", hint: "A search that learned where to look" },
   { href: "/vetdiagno", label: "VetDiagno", hint: "431 animals, three models" },
   { href: "/lab", label: "Lab", hint: "Races and games" },
   { href: "/resume", label: "Résumé", hint: "One page, ready to download" },
-  { href: "/contact", label: "Say hi", hint: "Write me a note, A* delivers it" },
+  { href: "/contact", label: "Say hi", hint: "Write me a note" },
 ] as const;
 
 /** The timeline. For projects, the month is when the repository was created. */
@@ -58,15 +58,15 @@ export const milestones = [
   {
     date: "Sep 2026",
     title: "NeuroPath",
-    story: "Can A* learn where to look?",
+    story: "Can a search learn where to look?",
     points: ["Turned a network simulator into a graph to search", "Trained a small PyTorch model to guess the distance left", "137 states opened where Dijkstra needs 973", "FastAPI and Cytoscape.js demo"],
     href: "/neuropath",
   },
   {
     date: "Dec 2026",
     title: "herw.in",
-    story: "A pathfinding experiment you can play.",
-    points: ["An A* hunter that chases your cursor", "Four algorithms racing through one maze", "Rain, snow and glass written in shaders"],
+    story: "This site, built from scratch.",
+    points: ["An orange light that chases your cursor", "Four search algorithms racing through one maze", "Rain, snow and glass written in shaders"],
     href: "/lab",
   },
   {
@@ -82,17 +82,17 @@ export const milestones = [
 export const skillGraph: { projects: { id: string; short?: string; line: string; href: string; skills: string[] }[] } = {
   projects: [
     { id: "KadalCast", line: "Heatwave forecasts for the sea", href: "/kadalcast", skills: ["Python", "PyTorch", "ONNX", "FastAPI", "React", "Three.js"] },
-    { id: "NeuroPath", line: "Learned A* for attack paths", href: "/neuropath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
+    { id: "NeuroPath", line: "A learned search for attack paths", href: "/neuropath", skills: ["Python", "PyTorch", "NASim", "FastAPI", "Cytoscape.js", "pytest"] },
     { id: "VetDiagno", line: "Disease prediction for animals", href: "/vetdiagno", skills: ["Python", "scikit-learn", "Flask", "React", "TypeScript", "Gemini API", "SQLite"] },
     { id: "herw.in", line: "This site, rain and all", href: "/lab", skills: ["Next.js", "React", "TypeScript", "Three.js", "Tailwind CSS"] },
   ],
 };
 
 export const achievements = [
-  { id: "caught", title: "Found", hint: "Let the hunter catch you" },
-  { id: "escape", title: "Escape artist", hint: "Stay ahead of the hunter for 10 seconds" },
+  { id: "caught", title: "Found", hint: "Let the orange light catch you" },
+  { id: "escape", title: "Escape artist", hint: "Stay ahead of the orange light for 10 seconds" },
   { id: "race", title: "Race fan", hint: "Run the algorithm race" },
-  { id: "optimal", title: "Human A*", hint: "Draw a path as short as the optimal one" },
+  { id: "optimal", title: "Shortest path", hint: "Draw a path as short as the optimal one" },
   { id: "palette", title: "Power user", hint: "Open the command bar" },
   { id: "secret", title: "Magic word", hint: "Type the six characters on the skyline in the command bar" },
 ] as const;

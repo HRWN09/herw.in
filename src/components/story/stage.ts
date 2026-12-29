@@ -30,7 +30,7 @@ export type StageOptions = {
   stageEl: HTMLElement;
   canvas: HTMLCanvasElement;
   /** Camera positions by scroll. */
-  path: (narrow: boolean) => Path;
+  path: (narrow: boolean, short: boolean) => Path;
   /** The scroll position shown under reduced motion. */
   rest: number;
   /** Past this scroll the opening is complete even if it never played. */
@@ -149,7 +149,7 @@ export function createStage(o: StageOptions) {
   let running = false;
   let visible = false;
   let warm = false; // shaders compiled
-  let path: Path = o.path(false);
+  let path: Path = o.path(false, false);
   const v = new THREE.Vector3();
   const undo: (() => void)[] = [];
 
@@ -175,7 +175,8 @@ export function createStage(o: StageOptions) {
     a2.setSize(pw >> 2, ph >> 2);
     b1.setSize(pw >> 4, ph >> 4);
     b2.setSize(pw >> 4, ph >> 4);
-    path = o.path(w < 860 || w / h < 1);
+    const short = h <= 500 && w / h >= 1.4; // a phone held sideways
+    path = o.path(!short && (w < 860 || w / h < 1), short);
     if (!running) frame(performance.now(), true);
   }
 

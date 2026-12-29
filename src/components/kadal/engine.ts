@@ -113,9 +113,9 @@ function layout(cells: number[], years: number[]) {
 type Shot = { t: [number, number, number]; az: number; el: number; w: number; h: number; cx: number; cy: number; fw: number; fh: number };
 const deg = Math.PI / 180;
 /** Camera positions by scroll. cx/cy place the subject on screen; fw/fh are the share of the screen it may fill. */
-function shots(narrow: boolean): [number, Shot][] {
+function shots(narrow: boolean, short: boolean): [number, Shot][] {
   const p = <T,>(wide: T, phone: T) => (narrow ? phone : wide);
-  const word = (az: number): Shot => ({ t: [0, 20, 0], az: az * deg, el: 7 * deg, w: 168, h: 47, cx: 0.5, cy: p(0.37, 0.36), fw: p(0.72, 0.88), fh: 0.42 });
+  const word = (az: number): Shot => ({ t: [0, 20, 0], az: az * deg, el: 7 * deg, w: 168, h: 47, cx: short ? 0.72 : 0.5, cy: short ? 0.48 : p(0.37, 0.36), fw: short ? 0.46 : p(0.72, 0.88), fh: 0.42 });
   return [
     [-0.6, word(-13)],
     [0.3, word(5)],
@@ -298,7 +298,7 @@ export async function createSea(section: HTMLElement, stageEl: HTMLElement, canv
   let running = false;
   let visible = false;
   let lastDay = -1;
-  let path: [number, Shot][] = shots(false);
+  let path: [number, Shot][] = shots(false, false);
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, on: false, cx: 0, cy: 0 };
   const orbGoal = new THREE.Vector3();
   const v = new THREE.Vector3();
@@ -324,7 +324,8 @@ export async function createSea(section: HTMLElement, stageEl: HTMLElement, canv
     a2.setSize(pw >> 2, ph >> 2);
     b1.setSize(pw >> 4, ph >> 4);
     b2.setSize(pw >> 4, ph >> 4);
-    path = shots(w < 860 || w / h < 1);
+    const short = h <= 500 && w / h >= 1.4; // a phone held sideways
+    path = shots(!short && (w < 860 || w / h < 1), short);
     if (!running) frame(performance.now(), true);
   }
 

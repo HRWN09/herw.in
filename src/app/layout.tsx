@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Lexend_Peta } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import { brand } from "@/lib/brand";
 import { Experience } from "@/components/experience/Experience";
 import { SideRail } from "@/components/SideRail";
 import { profile, site } from "@/content/site";
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: `${profile.fullName} | AI & Data Science | ${profile.domain}`, template: `%s | ${profile.fullName}` },
   description:
-    "herw.in is the portfolio of Herwin Ian Quadras (HRWN09): search algorithms, ML models and the apps around them. Open to AI/ML internships and freelance work.",
+    "herw.in is the portfolio of Herwin Ian Quadras (HRWN09), who builds machine learning models and the apps around them. Open to AI/ML internships and freelance work.",
   alternates: { canonical: "./" },
   openGraph: {
     siteName: profile.domain,
@@ -31,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: brand.dark.paper,
+  themeColor: "#0e1115", // --paper in globals.css
   colorScheme: "dark",
 };
 
@@ -48,9 +47,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </a>
           <SideRail />
           <main id="main">{children}</main>
-          <footer className="page flex flex-col gap-2 border-t border-grid py-8 text-ink-soft sm:flex-row sm:justify-between">
-            <p>{profile.domain} is built by {profile.fullName} with Next.js and a lot of A*</p>
-            <a href="https://github.com/HRWN09/herw.in" className="underline-offset-4 hover:text-ink hover:underline">
+          <footer className="page flex flex-col gap-2 border-t border-grid py-8 text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+            <p>{profile.domain} is built by {profile.fullName} with Next.js and Three.js</p>
+            <a href="https://github.com/HRWN09/herw.in" className="inline-flex min-h-11 items-center self-start underline-offset-4 hover:text-ink hover:underline">
               Source on GitHub
             </a>
           </footer>

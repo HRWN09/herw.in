@@ -59,14 +59,14 @@ export function ReverseHunt() {
               You’re the <strong className="text-[#ff946c]">orange dot</strong>. Catch the <strong className="text-cyan-300">cyan diamond</strong> in {limit} steps. It dodges every second move.
             </p>
             <p id="hunt-help" className="mt-4 max-w-md text-ink-soft">
-              Tap an open tile to run there, or focus the maze and use the arrow keys. Tap again to change course. Earn 100 points for a catch and 100 more per unused step.
+              Tap an open tile to run there<span className="pointer-coarse:hidden">, or focus the maze and use the arrow keys</span>. Tap again to change course. Earn 100 points for a catch and 100 more per unused step.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-5">
               <button type="button" className="glass-signal min-h-12 rounded-full px-6 font-semibold"
                 onClick={() => { setGame(initial); board.current?.focus({ preventScroll: true }); }}>
                 {done ? "Play again" : game.steps || game.route.length ? "Reset hunt" : "Start hunt"}
               </button>
-              <p className="font-mono text-sm tabular-nums">Best {best} pts</p>
+              <p className="tabular-nums text-ink-soft">Best {best} pts</p>
             </div>
           </div>
           <div>

@@ -164,14 +164,14 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
 
   return (
     <div ref={sectionRef} className="messenger">
-      <div ref={stageRef} aria-hidden="true" className="absolute inset-0">
+      <div ref={stageRef} aria-hidden="true" className="melt-y absolute inset-0">
         <canvas ref={canvasRef} className="absolute inset-0 size-full" />
       </div>
 
       <div className="page relative grid items-end gap-x-14 gap-y-4 lg:grid-cols-[1.25fr_1fr]">
         <Title as={as} id="contact-title" lines={["Your move"]} className="font-display text-4xl leading-[1.05] tracking-[0.01em] uppercase sm:text-7xl" />
         <p className="max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-          Got an internship, or something you need built? Write to me. Your letters become the maze, and my A* has to get through them to reach my inbox.
+          Got an internship, or something you need built? Write to me. Your letters turn into a maze, and the orange light has to carry them through it to my inbox.
         </p>
       </div>
 
@@ -205,7 +205,7 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
               }}
             />
             <button type="submit" disabled={!text.trim() || phase !== "write"} className="glass-signal inline-flex min-h-12 shrink-0 items-center gap-3 rounded-full py-1.5 pr-1.5 pl-6 font-semibold">
-              {phase === "write" ? "Send the hunter" : "On its way"}
+              {phase === "write" ? "Send it" : "On its way"}
               <span className="grid size-9 place-items-center rounded-full bg-white text-[#0b0f14]">
                 <ArrowUpRight size={18} aria-hidden="true" />
               </span>
@@ -298,7 +298,7 @@ export function Messenger({ as, direct }: { as: "h1" | "h2"; direct: boolean }) 
           </div>
         )}
         <p role="status" className="sr-only">
-          {phase === "run" ? "The hunter is crossing your message." : phase === "ready" ? "Your message is packed." : ""}
+          {phase === "run" ? "Your message is on its way." : phase === "ready" ? "Your message is packed." : ""}
         </p>
       </div>
     </div>

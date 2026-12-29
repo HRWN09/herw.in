@@ -10,7 +10,7 @@ import { SkillSpace } from "@/components/skills/SkillSpace";
 import { profile, site } from "@/content/site";
 
 const stops = [
-  { id: "top", label: "Hunter" },
+  { id: "top", label: "Hi" },
   { id: "about", label: "About" },
   { id: "journey", label: "Journey" },
   { id: "work", label: "Projects" },

@@ -13,7 +13,7 @@ export function VetWalkthrough() {
   return <div className="chamfer border border-grid bg-sheet p-5">
     <p className="mb-4 text-sm text-ink-soft">A sample walkthrough, not clinical advice</p>
     <div className="flex flex-wrap gap-2">
-      {steps.map(([label], i) => <button key={label} className="lab-chip" aria-pressed={step === i} onClick={() => setStep(i)}>{label}</button>)}
+      {steps.map(([label], i) => <button key={label} type="button" className="lab-chip glass" aria-pressed={step === i} onClick={() => setStep(i)}>{label}</button>)}
     </div>
     <div aria-live="polite" className="mt-5">
       <strong>{steps[step][1]}</strong>

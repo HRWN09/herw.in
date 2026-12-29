@@ -11,10 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import { achievements, type AchievementId } from "@/content/site";
+import { followLight } from "./light";
 import { playSound, type SoundName } from "./sound";
 import { CommandPalette } from "./CommandPalette";
 
-type Toast = { id: number; title: string; body?: string };
+type Toast = { id: number; title: string; body?: string; leaving?: boolean };
 
 type ExperienceCtx = {
   unlocked: AchievementId[];
@@ -115,7 +116,8 @@ export function Experience({ children }: { children: ReactNode }) {
   const toast = useCallback((title: string, body?: string) => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, title, body }]);
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
+    window.setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x))), 4200);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
 
   const unlock = useCallback(
@@ -146,18 +148,8 @@ export function Experience({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Glass sheen: one delegated listener moves the specular spot on whichever glass control is under the pointer.
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest?.(".glass, .glass-signal") as HTMLElement | null;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
-      el.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
+  // Every glass control lights up under the finger or cursor.
+  useEffect(followLight, []);
 
   // Global keys: "/" or Ctrl/Cmd+K opens the command bar; typing the handle unlocks a secret.
   useEffect(() => {
@@ -202,12 +194,13 @@ export function Experience({ children }: { children: ReactNode }) {
       <CommandPalette />
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-4 left-[calc(var(--rail)+1rem)] z-50 flex max-w-[calc(100vw-var(--rail)-2rem)] flex-col gap-2"
+        className={`pointer-events-none fixed right-4 left-[calc(var(--rail)+1rem)] z-50 flex flex-col items-center gap-2 ${paletteOpen ? "bottom-4" : "bottom-4 max-[859px]:top-20 max-[859px]:bottom-auto"}`}
       >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="toast-in rounded-[14px] border border-grid bg-sheet px-4 py-3 shadow-[0_8px_24px_-12px_rgb(14_26_43/0.35)]"
+            data-leaving={t.leaving || undefined}
+            className="toast-in glass-panel rounded-[1.4rem] px-5 py-3 text-center"
           >
             <p className="font-semibold">{t.title}</p>
             {t.body && <p className="text-sm text-ink-soft">{t.body}</p>}

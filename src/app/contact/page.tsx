@@ -4,7 +4,7 @@ import { PageTurn } from "@/components/PageTurn";
 
 export const metadata: Metadata = {
   title: "Say hi",
-  description: "Write to Herwin. Your message turns into a maze, and an A* search carries it through to the inbox.",
+  description: "Write to Herwin. Your message turns into a maze, and an orange light carries it through to the inbox.",
 };
 
 export default function Page() {

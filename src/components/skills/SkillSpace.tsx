@@ -78,8 +78,10 @@ export function SkillSpace() {
         )}
       </div>
 
-      <div ref={stageRef} className={`relative mt-4 h-[clamp(38rem,170vw,50rem)] min-[860px]:h-[clamp(28rem,calc(100dvh-14.5rem),60rem)] ${gl ? "" : "hidden"}`}>
-        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
+      <div ref={stageRef} className={`relative mt-4 h-[clamp(40rem,188vw,54rem)] min-[860px]:h-[clamp(28rem,calc(100dvh-14.5rem),60rem)] ${gl ? "" : "hidden"}`}>
+        <div aria-hidden="true" className="melt-y absolute inset-0 [--melt:4.5rem]">
+          <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+        </div>
         {PROJECTS.map((p, i) => (
           <button
             key={p.id}

@@ -19,7 +19,7 @@ import {
 import { achievements, pages } from "@/content/site";
 import { useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { HunterFace } from "./HunterFace";
-import { LogoMark } from "./Logo";
+import { Logo } from "./Logo";
 
 const ICONS: Record<string, Icon> = { "/": House, "/kadalcast": Waves, "/neuropath": Graph, "/vetdiagno": PawPrint, "/lab": FlagCheckered, "/resume": FileText };
 
@@ -76,9 +76,9 @@ export function SideRail() {
   return (
     <header ref={rootRef} className="site-rail">
       {/* Computers */}
-      <nav aria-label="Main" className="rail glass-panel">
+      <nav aria-label="Main" className="rail glass-panel lit">
         <Link href="/" aria-label="Hrwn09, home" className="rail-logo">
-          <LogoMark className="size-9" />
+          <Logo className="w-full" />
         </Link>
         <ul className="relative">
           <li
@@ -116,9 +116,9 @@ export function SideRail() {
 
       {/* Phones and small tablets */}
       <nav aria-label="Main" className="topbar">
-        <Link href="/" aria-label="Hrwn09, home" className="glass pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5">
-          <LogoMark className="size-8 shrink-0" />
-          <span className="font-display text-sm font-light tracking-[0.06em] uppercase">{active > 0 ? pages[active].label : "Hrwn09"}</span>
+        <Link href="/" aria-label="Hrwn09, home" className="glass pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-full px-4">
+          <Logo className="w-16 shrink-0" />
+          {active > 0 && <span className="font-display border-l border-ink/20 pl-2.5 text-[0.8125rem] font-light tracking-[0.02em] uppercase max-[400px]:hidden">{pages[active].label}</span>}
         </Link>
         <div className="pointer-events-auto flex items-center gap-1.5">
           <button {...secrets} className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold tabular-nums">
@@ -131,8 +131,7 @@ export function SideRail() {
         </div>
       </nav>
 
-      {open && (
-        <div id="secrets-panel" data-secrets className="secrets-panel glass-panel toast-in">
+      <div id="secrets-panel" data-secrets data-open={open || undefined} inert={!open} className="secrets-panel glass-panel">
           <p className="font-bold">Secrets found</p>
           <p className="text-sm text-ink-soft">They&apos;re hidden around the site. Progress is saved in this browser.</p>
           <ul className="mt-3 space-y-2">
@@ -150,11 +149,10 @@ export function SideRail() {
               );
             })}
           </ul>
-          <Link href="/lab#prize" onClick={() => setOpen(false)} className="lab-chip mt-4">
+          <Link href="/lab#prize" onClick={() => setOpen(false)} className="lab-chip glass mt-4">
             {unlocked.length === achievements.length ? "Get your gold card" : "See the reward"}
           </Link>
-        </div>
-      )}
+      </div>
     </header>
   );
 }

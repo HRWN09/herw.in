@@ -7,7 +7,7 @@ import { ScrollPole } from "@/components/sections/ScrollPole";
 
 export const metadata: Metadata = {
   title: "Lab",
-  description: "Race four search algorithms, beat A* at its own maze, and hunt the AI.",
+  description: "Race four search algorithms, draw the shortest path yourself, and hunt the AI.",
 };
 
 const stops = [

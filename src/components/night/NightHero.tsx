@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as THREE from "three";
+import { Logo } from "@/components/Logo";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, CloudRain, Scan, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
+import { ArrowDown, CloudRain, FileText, MoonStars, Snowflake, type Icon } from "@phosphor-icons/react";
 import { launchPads, motion, tricks } from "@/lib/hunter";
 import { search } from "@/lib/pathfinding";
 import { textCells, textWidth, GLYPH_H } from "@/lib/pixelFont";
 import { quietGlsl, quietUniforms, strokeSteps, type Point } from "@/lib/walls";
 import { achievements } from "@/content/site";
-import { emitThere, useExperience, useSeekEvent } from "@/components/experience/Experience";
+import { useExperience, useSeekEvent } from "@/components/experience/Experience";
 import { addSnow } from "./snow";
 import { Title } from "@/components/Title";
 import { lensGlsl } from "./lens.glsl";
@@ -122,13 +122,13 @@ export function NightHero() {
   const metrics = useRef<HTMLSpanElement>(null);
   const weatherRef = useRef<Weather>("rain");
   const quip = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const goldRef = useRef(false);
   const flashRef = useRef(-1e9);
   const redrawRef = useRef<() => void>(() => {});
   const weatherBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const [weather, setWeather] = useState<Weather>("rain");
   const [gl, setGl] = useState(true);
-  const router = useRouter();
   const { unlock, play, unlocked, complete } = useExperience();
   const unlockRef = useRef(unlock);
   const playRef = useRef(play);
@@ -662,6 +662,8 @@ export function NightHero() {
 
     // ---------------------------------------------------------- sizing + glass
     const pixels = new THREE.Vector2();
+    // A phone held sideways has no room above the headline, so the letters stand next to it.
+    const beside = () => h < 520 && w / h > 1.4;
     function placeCamera(frac: number, lift: number) {
       const aspect = w / h;
       camera.aspect = aspect;
@@ -676,6 +678,8 @@ export function NightHero() {
       const look = new THREE.Vector3(center.x, 0, center.z + (portrait ? 3.6 : 2.6) + lift);
       camera.position.set(look.x, Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
       camera.lookAt(look);
+      if (beside()) camera.setViewOffset(w, h, -0.23 * w, 0, w, h);
+      else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       (scene.fog as THREE.FogExp2).density = 0.5 / dist;
@@ -701,11 +705,11 @@ export function NightHero() {
     // first lift them into free space above, and only shrink them if that is not enough.
     function fitCamera() {
       const portrait = w / h < 0.9;
-      const base = portrait ? 0.82 : 0.62;
+      const base = beside() ? 0.44 : portrait ? 0.82 : 0.62;
       const c = canvas!.getBoundingClientRect();
       const copyTop = copyRef.current ? copyRef.current.getBoundingClientRect().top - c.top : h;
       const navBottom = controlRefs.current[0] ? controlRefs.current[0].getBoundingClientRect().bottom - c.top : 80;
-      const floorY = copyTop - (portrait ? 20 : 32);
+      const floorY = beside() ? h - 170 : copyTop - (portrait ? 20 : 32);
       const ceilY = navBottom + (portrait ? 18 : 40);
       const was = dive;
       dive = 0;
@@ -1100,7 +1104,7 @@ export function NightHero() {
           capture(now);
           frame(now, true);
         }
-        if (statusRef.current) statusRef.current.textContent = "Hunter dispatched.";
+        if (statusRef.current) statusRef.current.textContent = "The orange light is on its way.";
       }
     };
     section.addEventListener("pointermove", onMove);
@@ -1188,6 +1192,24 @@ export function NightHero() {
     redrawRef.current();
   }, [weather, xray, complete]);
 
+  // The white pill sits behind the chosen weather, and slides when it changes or the row resizes.
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    const i = WEATHER.findIndex((x) => x.id === weather);
+    const button = weatherBtns.current[i];
+    const row = pill?.parentElement;
+    if (!pill || !button || !row) return;
+    const fit = () => {
+      pill.style.width = `${button.offsetWidth}px`;
+      pill.style.translate = `${button.offsetLeft}px 0`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    ro.observe(button);
+    return () => ro.disconnect();
+  }, [weather]);
+
   const pickWeather = (id: Weather) => {
     if (id === weather) return;
     setWeather(id);
@@ -1203,8 +1225,8 @@ export function NightHero() {
     weatherBtns.current[i]?.focus();
   };
   const capsule = gl
-    ? "text-[#eef2f7]"
-    : "border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
+    ? "lit text-[#eef2f7]"
+    : "lit border border-white/20 bg-white/10 text-[#eef2f7] backdrop-blur-md";
 
   const toggle = `inline-flex h-12 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-medium max-sm:gap-1.5 max-sm:px-3 max-sm:text-sm ${capsule}`;
 
@@ -1213,18 +1235,22 @@ export function NightHero() {
       id="top"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className="relative isolate h-[100dvh] min-h-[560px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
+      className="relative isolate h-[100dvh] min-h-[560px] short:min-h-[440px] touch-manipulation overflow-hidden bg-[#0a0d12] text-[#eef2f7]"
     >
       <canvas
         ref={canvasRef}
+        hidden={!gl}
         className="absolute inset-0 size-full"
         role="img"
-        aria-label="A night scene: the letters HRWN09 built from glossy blocks on a wet floor in the rain. An orange A* hunter chases your cursor around them."
+        aria-label="A night scene: the letters HRWN09 built from glossy blocks on a wet floor in the rain. An orange light chases your cursor around them."
       />
 
+      {!gl && <Logo className="absolute inset-x-0 top-[14%] mx-auto w-[min(76%,34rem)] text-[#dbe4f0]" />}
+      <div aria-hidden="true" className="hero-melt" />
+      <div aria-hidden="true" className="hero-edge" />
       <div hidden aria-hidden="true" ref={quip}
         className="pointer-events-none absolute top-0 left-0 z-[5] whitespace-nowrap rounded-2xl rounded-bl-sm border border-white/25 bg-black/85 px-3 py-1.5 text-sm font-medium text-white" />
-      <div ref={hudRef} className="absolute top-[max(28px,3vh)] right-[var(--page-r)] z-10 max-[899px]:hidden">
+      <div ref={hudRef} className="absolute top-[max(28px,3vh)] right-[var(--page-r)] z-10 max-[899px]:hidden short:hidden">
         <div className="text-right text-sm text-white/70 max-sm:hidden">
           <p>
             Times caught: <span ref={caughtRef} className="font-semibold text-white">0</span>
@@ -1239,31 +1265,35 @@ export function NightHero() {
       </div>
 
       {/* The copy. Thin, wide type in the spirit of a field study. */}
-      <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--page-l)] z-10 max-w-[min(40rem,calc(100%-var(--page-l)-var(--page-r)))]">
+      <div ref={copyRef} className="pointer-events-none absolute bottom-[calc(max(28px,3vh)+76px)] left-[var(--page-l)] z-10 max-w-[min(40rem,calc(100%-var(--page-l)-var(--page-r)))] short:max-w-[48%]">
         <Title
           as="h1"
           id="hero-title"
-          lines={["You can run.", "My A* will", "find you"]}
+          lines={["Hi, I'm", "Herwin Ian", "Quadras"]}
           delay={0.9}
-          className="pointer-events-auto w-fit font-display text-[1.75rem] leading-[1.1] tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem]"
+          className="pointer-events-auto w-fit font-display text-[1.75rem] leading-[1.1] tracking-[0.01em] uppercase min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.3rem] short:text-[1.75rem]"
         />
-        <p className="mt-4 max-w-[30rem] text-base leading-relaxed text-white/75 sm:text-lg">
-          I’m Herwin Ian Quadras. I build search algorithms and ML apps, and I’m open to internships and freelance work.{" "}
-          <span className="max-sm:hidden">Move your cursor and try to stay ahead.</span>
-          <span className="sm:hidden">Tap the floor to send the hunter.</span>
+        <p className="mt-4 max-w-[31rem] text-base leading-relaxed text-white/75 sm:text-lg short:mt-2 short:text-sm">
+          I study AI and Data Science in Karnataka, India. I build machine learning models and turn them into apps people can use. Open to internships and freelance work.
         </p>
-        <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <button ref={el => void (controlRefs.current[4] = el)} hidden={!gl} type="button" className={toggle}
-            aria-pressed={xray} onClick={() => {
+        <div className="pointer-events-auto mt-3 flex flex-wrap items-center gap-x-4 text-sm">
+          <Link ref={(el) => void (controlRefs.current[4] = el)} href="/resume" className={toggle}>
+            <FileText size={17} aria-hidden="true" />
+            My résumé
+          </Link>
+          {/* The orange light: what it is up to, and how it does it. */}
+          <button hidden={!gl} type="button" aria-pressed={xray} className="group inline-flex min-h-11 items-center gap-2 text-left text-white/75 transition-colors hover:text-white"
+            onClick={() => {
               scan.current = !scan.current;
               setXray(scan.current);
             }}>
-            <Scan size={17} aria-hidden="true" weight={xray ? "fill" : "regular"} />
-            A* X-ray {xray ? "on" : "off"}
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-signal" />
+            <span className="underline decoration-white/30 underline-offset-4 group-hover:decoration-white">
+              {xray ? "Hide how it finds you" : "How does the light find you?"}
+            </span>
           </button>
-          <span hidden={!xray} ref={metrics} className="text-xs tabular-nums text-pen-ink max-sm:order-last max-sm:basis-full">Tap the floor</span>
-          {complete && <Link className="underline underline-offset-4" href="/lab#prize">My card</Link>}
-          <Link hidden={xray} href="/resume" className="underline underline-offset-4">See my résumé</Link>
+          {complete && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/lab#prize">My card</Link>}
+          <span hidden={!xray} ref={metrics} className="basis-full text-xs tabular-nums text-pen-ink">Tap the floor</span>
         </div>
         <p ref={statusRef} aria-live="polite" className="sr-only" />
       </div>
@@ -1277,6 +1307,7 @@ export function NightHero() {
           onKeyDown={onWeatherKey}
           className={`flex h-12 items-center gap-1 rounded-full px-1.5 ${capsule}`}
         >
+          <span ref={pillRef} aria-hidden="true" className="weather-pill" />
           {WEATHER.map((x, i) => {
             const on = x.id === weather;
             return (
@@ -1288,8 +1319,8 @@ export function NightHero() {
                 aria-checked={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => pickWeather(x.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium motion-safe:transition-colors max-sm:px-3 max-sm:text-sm ${
-                  on ? "bg-white/90 text-[#0b0f14]" : "hover:bg-white/10"
+                className={`relative inline-flex h-12 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-medium motion-safe:transition-colors max-sm:min-w-11 max-sm:justify-center max-sm:px-3 max-sm:text-sm ${
+                  on ? "text-[#0b0f14]" : "text-[#eef2f7]/85 hover:text-white"
                 }`}
               >
                 <x.Icon size={16} weight={on ? "fill" : "regular"} aria-hidden="true" />
@@ -1301,22 +1332,17 @@ export function NightHero() {
       </div>
 
       <div className="absolute right-[var(--page-r)] bottom-[max(28px,3vh)] z-10">
-        <button
+        <a
           ref={(el) => void (controlRefs.current[3] = el)}
-          type="button"
-          onClick={() => {
-            emitThere("race");
-            router.push("/lab");
-          }}
-          aria-label="Race the algorithms"
-          className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-[360px]:pl-1.5 max-sm:text-base ${capsule}`}
+          href="#work"
+          className={`inline-flex h-14 items-center gap-4 rounded-full pr-1.5 pl-6 text-lg font-medium max-sm:gap-3 max-sm:pl-5 max-sm:text-base ${capsule}`}
         >
-          <span className="max-sm:hidden">Race the algorithms</span>
-          <span className="max-[360px]:hidden sm:hidden">Race</span>
+          <span className="max-sm:hidden">See my work</span>
+          <span className="sm:hidden">My work</span>
           <span className="grid size-11 place-items-center rounded-full bg-white text-[#0b0f14]">
-            <ArrowUpRight size={20} aria-hidden="true" />
+            <ArrowDown size={20} aria-hidden="true" />
           </span>
-        </button>
+        </a>
       </div>
     </section>
   );

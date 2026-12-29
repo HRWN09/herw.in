@@ -11,13 +11,13 @@ export function Journey() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setRun(true), io.disconnect()), { threshold: 0.5 });
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setRun(true), io.disconnect()), { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   return (
-    <section id="journey" aria-label="My journey" className="page scroll-mt-16 border-b border-grid bg-sheet pt-4 pb-20">
+    <section id="journey" aria-label="My journey" className="page scroll-mt-16 bg-linear-to-b from-sheet from-60% to-paper pt-4 pb-20">
       <ol ref={ref} data-run={run || undefined} className="journey relative grid min-[72rem]:grid-cols-6">
         {milestones.map(({ date, title, story, points, href }, i) => (
           <li key={title} className="relative" style={{ "--i": i } as React.CSSProperties}>

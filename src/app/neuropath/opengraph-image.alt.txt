@@ -1,0 +1,1 @@
+NeuroPath: rings of blue blocks showing everything a search had to open, with the route it found in orange.

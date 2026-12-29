@@ -38,7 +38,7 @@ async function Pushes() {
           <a href={profile.github + "/" + repo.name} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 py-4 sm:grid-cols-[1fr_1fr_auto]">
             <strong className="min-w-0 break-words group-hover:text-pen-ink">{repo.name} <span aria-hidden="true" className="text-pen-ink">↗</span></strong>
             <span className="text-sm text-ink-soft max-sm:row-start-2">{repo.language}</span>
-            <time className="font-mono text-sm tabular-nums" dateTime={repo.pushed_at}>{date.format(new Date(repo.pushed_at))}</time>
+            <time className="text-sm text-ink-soft tabular-nums" dateTime={repo.pushed_at}>{date.format(new Date(repo.pushed_at))}</time>
           </a>
         </li>
       ))}
@@ -53,7 +53,7 @@ export function Activity() {
         <div>
           <h2 id="activity-title" className="font-display text-2xl font-light uppercase">GitHub activity</h2>
           <p className="mt-3 text-ink-soft">Latest pushes to my public projects</p>
-          <a className="mt-4 inline-block text-pen-ink hover:underline" href={profile.github}>@{profile.githubHandle} ↗</a>
+          <a className="mt-2 inline-flex min-h-11 items-center text-pen-ink hover:underline" href={profile.github}>@{profile.githubHandle} ↗</a>
         </div>
         <Suspense fallback={<p role="status">Loading GitHub updates…</p>}>
           <Pushes />

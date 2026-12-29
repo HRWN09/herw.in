@@ -184,11 +184,11 @@ const flights: Flight[] = [
   { at: AT.towers, spread: 1.2, arc: 16, tumble: 5, swirl: 3 },
 ];
 
-const path = (narrow: boolean): Path => {
+const path = (narrow: boolean, short: boolean): Path => {
   const cy = narrow ? 0.33 : 0.5;
   const fh = narrow ? 0.5 : 0.74;
-  const word = { t: [0, 18, 0] as [number, number, number], az: 0.34, el: 0.12, w: 80, h: 48, cx: narrow ? 0.5 : 0.6, cy: narrow ? 0.36 : 0.43, fw: narrow ? 0.86 : 0.62, fh: 0.62 };
-  const net = { t: [-1, 2, 2] as [number, number, number], az: narrow ? 0.62 : 0.3, el: narrow ? 0.86 : 0.72, w: narrow ? 98 : 92, h: 58, cx: narrow ? 0.51 : 0.695, cy, fw: narrow ? 0.94 : 0.56, fh };
+  const word = { t: [0, 18, 0] as [number, number, number], az: 0.34, el: 0.12, w: 80, h: 48, cx: short ? 0.72 : narrow ? 0.5 : 0.6, cy: short ? 0.52 : narrow ? 0.36 : 0.43, fw: short ? 0.46 : narrow ? 0.86 : 0.62, fh: 0.62 };
+  const net = { t: [-1, 2, 2] as [number, number, number], az: narrow ? 0.62 : 0.3, el: narrow ? 0.86 : 0.72, w: narrow ? 98 : 92, h: 58, cx: short ? 0.74 : narrow ? 0.51 : 0.695, cy, fw: short ? 0.46 : narrow ? 0.94 : 0.56, fh };
   const field = { t: [0, 2, 0] as [number, number, number], az: -0.24, el: 0.66, w: R * 2.05, h: R * 1.55, cx: narrow ? 0.5 : 0.68, cy: narrow ? 0.36 : 0.56, fw: narrow ? 0.94 : 0.56, fh: narrow ? 0.5 : 0.7 };
   return [
     [0, word],

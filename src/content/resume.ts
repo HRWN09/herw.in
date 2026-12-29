@@ -69,7 +69,7 @@ export const resume = {
     },
     {
       title: "herw.in",
-      note: "personal site with a playable A* chase",
+      note: "personal site with interactive 3D scenes",
       date: "Dec 2026",
       tools: "Next.js, TypeScript, Three.js, GLSL, Tailwind CSS",
       link: { label: "herw.in", href: "https://www.herw.in" },

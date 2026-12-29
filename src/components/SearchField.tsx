@@ -230,7 +230,7 @@ export function SearchField() {
         </p>
         <div className="flex gap-2" role="group" aria-label="Network size">
           {RUNS.map((r, i) => (
-            <button key={r.name} type="button" className="lab-chip" aria-pressed={run === i} onClick={() => setRun(i)}>
+            <button key={r.name} type="button" className="lab-chip glass" aria-pressed={run === i} onClick={() => setRun(i)}>
               {r.name}
             </button>
           ))}

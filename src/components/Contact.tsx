@@ -12,7 +12,7 @@ export function Contact({ as = "h2" }: { as?: "h1" | "h2" }) {
   ];
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="border-t border-grid">
+    <section id="contact" aria-labelledby="contact-title">
       <Messenger as={as} direct={Boolean(process.env.RESEND_API_KEY)} />
       <div className="page pt-10 pb-20">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">

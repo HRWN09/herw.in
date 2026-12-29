@@ -8,7 +8,7 @@ import vetPoster from "@/assets/projects/vetdiagno-trailer.webp";
 /** How each project introduces itself on the way in. */
 export const doors = [
   { id: "kadalcast", name: "KadalCast", line: "Forecasting heatwaves in the Arabian Sea, 28 days ahead", image: kadal, poster: kadalPoster, focus: "50% 50%" },
-  { id: "neuropath", name: "NeuroPath", line: "Teaching A* to guess, so it can search a seventh as much", image: neuro, poster: neuroPoster, focus: "50% 50%" },
+  { id: "neuropath", name: "NeuroPath", line: "A search that learned where to look, and checks a seventh as much", image: neuro, poster: neuroPoster, focus: "50% 50%" },
   { id: "vetdiagno", name: "VetDiagno", line: "431 animals teach three models to spot what is wrong", image: vet, poster: vetPoster, focus: "50% 50%" },
 ] as const;
 

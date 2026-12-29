@@ -1,34 +1,12 @@
-/**
- * The Hrwn09 mark: a tile with an A* route turning twice and ending at the
- * orange hunter. The route and tile pick up the page's ink colors, so the mark
- * works on light paper, the dark theme and over the night hero.
- */
-export function LogoMark({ className = "", tone = "auto" }: { className?: string; tone?: "auto" | "night" }) {
-  const tile = tone === "night" ? "#eef2f7" : "var(--ink)";
-  const route = tone === "night" ? "#0b0f14" : "var(--paper)";
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <rect width="32" height="32" rx="9" fill={tile} />
-      <path
-        d="M7.5 23.5h6v-8h6v-6h3.5"
-        fill="none"
-        stroke={route}
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeDasharray="0.1 0"
-      />
-      <circle cx="7.5" cy="23.5" r="2.2" fill={route} />
-      <circle cx="24" cy="9.5" r="3.6" fill="#ff6a3d" />
-    </svg>
-  );
-}
+/** Herwin's HRWN.09 logo: the letters, and the bolt that splits the W from the N. */
+const LETTERS =
+  "M0.2 109.5H50.6C47.9 117.2 46.2 123.2 46.2 130.3V212.5H88.4V130.3C88.4 123.2 86.7 117.2 84 109.5H133.3C131.1 117.2 129.5 123.2 129.5 130.3V340.6C129.5 348.8 131.1 355.4 133.3 362.5H84C86.7 355.4 88.4 348.8 88.4 340.6V253H46.2V340.6C46.2 348.8 47.3 355.4 49.5 362.5H0.2C2.4 355.4 4.1 348.8 4.1 340.6V130.3C4.1 123.2 2.4 117.2 0.2 109.5ZM149.2 109.5H222C252.7 109.5 271.3 129.2 271.3 159.9V219.1C271.3 237.7 262.5 249.7 246.7 257.4L266.9 329.7C269.7 340.6 273.5 351.6 279 362.5H230.8C230.8 354.3 230.2 347.2 228.6 340.6L210.5 266.2H195.2V340.6C195.2 348.8 196.3 355.4 197.9 362.5H149.2C151.9 355.4 153.6 348.8 153.6 340.6V130.3C153.6 123.2 151.9 117.2 149.2 109.5ZM195.2 147.3H211.1C224.2 147.3 231.3 154.4 231.3 167.6V208.7C231.3 221.8 224.2 228.9 211.1 228.9H195.2ZM276.8 109.5H325C324.4 121.6 325 131.4 326.1 140.7L345.2 288.6L368.8 133.6C369.9 124.3 369.9 116.1 369.9 109.5H420.8L432.9 214.1L401.1 269.4L394.5 197.2L369.9 362.5H317.3L284.4 136.9C282.8 127.1 280.1 117.2 276.8 109.5ZM541.3 109.5L591.1 251.4V130.3C591.1 123.2 588.4 117.2 585.1 109.5H633.8C631.1 117.2 630 123.2 630 130.3V362.5H596.1L546.2 212.5V340.6C546.2 348.8 547.9 355.4 550.1 362.5H507.9C510.6 355.4 512.3 348.8 512.3 340.6V257.4L534.7 218.5L512.3 220.7V181.8ZM645.3 322H673.8V362.5H645.3ZM737.3 107.9H752.1C783.9 107.9 803.6 129.8 803.6 161V311.1C803.6 342.3 783.9 364.2 752.1 364.2H737.3C705.6 364.2 685.9 342.3 685.9 311.1V161C685.9 129.8 705.6 107.9 737.3 107.9ZM745 145.7C757.6 145.7 764.2 153.3 764.2 165.4V306.7C764.2 318.7 757.6 326.4 745 326.4C731.9 326.4 725.3 318.7 725.3 306.7V165.4C725.3 153.3 731.9 145.7 745 145.7ZM867.7 107.9H883C914.2 107.9 933.4 128.7 933.4 159.9V312.2C933.4 343.4 914.2 364.2 883 364.2H867.7C836.5 364.2 817.9 343.9 817.9 313.3V300.1H856.7V307.8C856.7 319.3 862.8 326.4 874.8 326.4C886.9 326.4 892.9 319.3 892.9 307.8V255.8C885.8 262.3 875.4 265.6 864.4 265.6C834.8 265.6 816.8 245.3 816.8 214.7V159.9C816.8 128.7 836.5 107.9 867.7 107.9ZM874.8 145.7C886.9 145.7 892.9 152.8 892.9 164.3V211.4C892.9 222.9 886.9 230 874.8 230C862.8 230 856.2 222.9 856.2 211.4V164.3C856.2 152.8 862.8 145.7 874.8 145.7Z";
+const BOLT = "M580.2 0L482.1 233.3L517.7 229.5L322.8 557L442.7 279.8L398.4 289.2Z";
 
-export function Logo({ tone = "auto" }: { tone?: "auto" | "night" }) {
+export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <LogoMark className="size-8 shrink-0" tone={tone} />
-      <span className="font-display text-[15px] font-light tracking-[0.06em] uppercase max-[440px]:hidden">Hrwn09</span>
-    </span>
+    <svg viewBox="0 0 934 557" aria-hidden="true" className={className}>
+      <path fill="currentColor" fillRule="evenodd" d={LETTERS + BOLT} />
+    </svg>
   );
 }
